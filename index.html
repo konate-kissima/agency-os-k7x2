@@ -1340,7 +1340,7 @@ async function fathomAuto(){
       const fa=p.fathomAuto&&p.fathomAuto.k===p.rdvAt?p.fathomAuto:{k:p.rdvAt,n:0,t:0};
       if(fa.n>=4||now-fa.t<2*3600e3)continue;
       if((p.log||[]).some(l=>l.k==='fathom'&&new Date(l.t).getTime()>at-3600e3))continue;
-      let n=0;try{n=await fathomPull(p,{email:p.email})}catch(e){}
+      let n=0;try{n=await fathomPull(p,{email:p.email,at:new Date(p.rdvAt).toISOString()})}catch(e){}
       p.fathomAuto={k:p.rdvAt,n:fa.n+1,t:now};
       try{await DB.update('prospects',p.id,{fathomAuto:p.fathomAuto})}catch(e){}
       if(n){toast('🎥 Débrief Fathom ajouté : '+p.name);render()}}
