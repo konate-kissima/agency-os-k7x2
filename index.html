@@ -3186,6 +3186,17 @@ function geneRender(){
 function geneSetText(t){S.gene.text=t;const ta=document.getElementById('genet');if(ta)ta.value=t}
 function geneOpen(){S.gene.open=true;S.gene.msg='';geneRender();if((S.genes||[]).some(x=>x.audio&&!String(x.text||'').trim()))geneRetry()}
 function geneClose(){const g=S.gene;if(g.rec&&g.mr&&g.mr.state!=='inactive'){g.discard=true;g.mr.stop()}g.open=false;geneRender()}
+/* transcription en direct gratuite : reconnaissance vocale du navigateur (Chrome/Safari), le texte s'écrit pendant que tu parles ; la version précise du serveur la remplace à l'arrêt */
+function geneLiveStart(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const g=S.gene;if(!SR)return;
+  try{
+    const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=true;g.sr=r;g.srOn=true;let fin='';
+    r.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t+' ';else it+=t}
+      g.live=(fin+it).trim();const ta=document.getElementById('genet');if(ta){ta.value=(g.base?g.base+'\n':'')+g.live;ta.scrollTop=ta.scrollHeight}};
+    r.onend=()=>{if(g.srOn&&g.rec){try{r.start()}catch(e){}}};
+    r.onerror=()=>{};
+    r.start()}catch(e){}}
+function geneLiveStop(){const g=S.gene;g.srOn=false;try{g.sr&&g.sr.stop()}catch(e){}}
 async function geneRec(){
   const g=S.gene;
   if(g.rec&&g.mr&&g.mr.state!=='inactive'){g.mr.stop();return}
@@ -3193,8 +3204,10 @@ async function geneRec(){
     const st=await navigator.mediaDevices.getUserMedia({audio:true});
     const mr=new MediaRecorder(st);g.chunks=[];g.mr=mr;g.discard=false;
     mr.ondataavailable=e=>{if(e.data.size)g.chunks.push(e.data)};
-    mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());g.rec=false;if(g.discard){g.discard=false;g.chunks=[];geneRender();return}geneSend(new Blob(g.chunks,{type:mr.mimeType||'audio/webm'}))};
-    mr.start(1000);g.rec=true;g.msg='Je t\'écoute… clique sur Arrêter quand tu as fini.';geneRender();
+    mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());g.rec=false;geneLiveStop();if(g.discard){g.discard=false;g.chunks=[];geneRender();return}geneSend(new Blob(g.chunks,{type:mr.mimeType||'audio/webm'}))};
+    mr.start(1000);g.rec=true;g.msg='Je t\'écoute… ce que tu dis s\'écrit en direct. Clique sur Arrêter quand tu as fini.';
+    {const ta0=document.getElementById('genet');g.base=ta0?ta0.value.trim():String(g.text||'').trim();g.live=''}
+    geneLiveStart();geneRender();
   }catch(e){g.msg='Micro refusé : autorise-le dans Chrome (cadenas de la barre d\'adresse).';geneRender()}}
 async function geneSend(bl){
   const g=S.gene;g.busy=true;g.msg='Transcription en cours…';geneRender();
@@ -3205,8 +3218,8 @@ async function geneSend(bl){
       const fd=new FormData();fd.append('file',bl,'gene.webm');
       const res=await fetch(cfg.url+'/functions/v1/resume-appel',{method:'POST',headers:{Authorization:'Bearer '+tok,apikey:cfg.key},body:fd});
       const j=await res.json().catch(()=>({}));
-      if(res.ok&&j.text&&j.text.trim()){const ta=document.getElementById('genet');const cur=ta?ta.value:g.text;geneSetText((cur&&cur.trim()?cur.trim()+'\n':'')+j.text.trim());g.msg='Transcrit : relis, corrige si besoin, puis Enregistrer.'}
-      else g.msg=(j.message||'Audio trop court ou inaudible')+(g.audio?' (l\'audio est quand même gardé).':'.');
+      if(res.ok&&j.text&&j.text.trim()){const bs=g.base||'';geneSetText((bs?bs+'\n':'')+j.text.trim());g.msg='Transcrit : relis, corrige si besoin, puis Enregistrer.'}
+      else g.msg=g.live?'Version précise indisponible : j\'ai gardé ce qui s\'est écrit en direct, relis-le.':(j.message||'Audio trop court ou inaudible')+(g.audio?' (l\'audio est quand même gardé).':'.');
     }else g.msg='Le vocal marche seulement en version en ligne, une fois connecté. Tu peux écrire.';
   }catch(e){g.msg='Échec : '+(e.message||e)}
   g.busy=false;geneRender()}
