@@ -584,7 +584,18 @@ function rdvLine(p){if(!p||!p.rdvAt)return '';const d=new Date(p.rdvAt),past=!is
 const icsDate=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
 function rdvWhen(p){const d=new Date(p.rdvAt);return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' à '+pad(d.getHours())+'h'+pad(d.getMinutes())}
 const greetName=p=>{const n=String(p.dirigeant||'').trim();return n?' '+n:''};
-function ptsText(p){const k=p.pts||{};if(!k.objectif)return '';const o=String(k.objectif).trim().replace(/[.\s]+$/,'');return 'Au programme : '+o.charAt(0).toLowerCase()+o.slice(1)+'. '}
+// Met une phrase de la fiche (3e personne : « il veut… ») à la 2e personne (« vous voulez… ») : le message part à la personne, elle doit s'y reconnaître
+const VOUS_V={veut:'voulez',voudrait:'voudriez',souhaite:'souhaitez',cherche:'cherchez',aimerait:'aimeriez',a:'avez',est:'êtes',peut:'pouvez',doit:'devez',fait:'faites',gère:'gérez',travaille:'travaillez',vend:'vendez',craint:'craignez',attend:'attendez',utilise:'utilisez',reçoit:'recevez',prend:'prenez',manque:'manquez',préfère:'préférez',pense:'pensez',espère:'espérez',cible:'ciblez',développe:'développez',recherche:'recherchez',propose:'proposez',paie:'payez',paye:'payez',gagne:'gagnez',signe:'signez',convertit:'convertissez',génère:'générez',trouve:'trouvez',connaît:'connaissez',sait:'savez',reste:'restez',dépend:'dépendez',compte:'comptez',envisage:'envisagez',accepte:'acceptez',refuse:'refusez',commence:'commencez',démarre:'démarrez',fonctionne:'fonctionnez'};
+function toVous(t){let o=String(t||'').trim();
+  o=o.replace(/\b([Ii]l|[Ee]lle) ne (\w+)( pas| plus| jamais)?/g,(m,pr,v,n)=>'vous ne '+(VOUS_V[v]||v)+(n||''));
+  o=o.replace(/\b([Ii]l|[Ee]lle) (\w+)/g,(m,pr,v)=>VOUS_V[v]?'vous '+VOUS_V[v]:m);
+  o=o.replace(/\b[Ss]on\b|\b[Ss]a\b|\b[Ll]eur\b/g,'votre').replace(/\b[Ss]es\b|\b[Ll]eurs\b/g,'vos').replace(/\bcraint que\b/g,'craignez que');
+  return o}
+const third=t=>/\b(il|elle|ils|elles|lui|eux|le client|l'artisan|le dirigeant)\b/i.test(t);
+function ptsText(p){const k=p.pts||{};if(!k.objectif)return '';let o=toVous(String(k.objectif).trim().replace(/[.\s]+$/,''));
+  if(third(o))return 'On regardera ensemble votre objectif et comment vous apporter plus de demandes de devis. ';
+  if(/^vous /i.test(o))return "D'après notre échange, "+o.charAt(0).toLowerCase()+o.slice(1)+'. ';
+  return 'Au programme : '+o.charAt(0).toLowerCase()+o.slice(1)+'. '}
 const firstName=p=>String(p.dirigeant||'').trim().split(/\s+/)[0]||'';
 function withVideo(p,t){const u=(settings().videoUrl||'').trim();if(!u||(p.rdvType||'visio')!=='visio'||!t||t.includes(u))return t;return String(t).replace(/\s+$/,'')+`\n\nUne petite vidéo d'1 minute qui explique comment va se dérouler notre visio (à regarder quand vous avez un moment) : ${u}`}
 // Mails de présence (style chaleureux) : confirmation, veille, 3 h avant, 1 h avant
@@ -598,6 +609,7 @@ function rdvMail(p,kind){
   if(kind==='conf'){
     const su=`Notre ${noun} du ${jourL} à ${h}`,ai=rdvAiText(p);
     if(ai)return{su,body:withVideo(p,ai)};
+    if(p.rdvMoved)return{su:`Notre ${noun} déplacé au ${jourL} à ${h}`,body:withVideo(p,`${hello}\n\nJ'ai déplacé notre ${noun} pour m'adapter à votre emploi du temps, et j'ai bloqué ce nouveau créneau rien que pour vous : ${jourL} à ${h}.\n${where}`).concat(`\n\nJ'espère que vous pourrez être là. Répondez simplement « OK » pour confirmer.\n\nÀ très vite,\n${sign}`)};
     return{su,body:withVideo(p,`${hello}\n\nMerci pour notre échange, c'était un vrai plaisir. Je vous confirme notre ${noun} ${jourL} à ${h}.\n${pts?pts+'\n':''}${where}`).concat(`\n\nSi le planning change, répondez simplement à ce mail : on décale sans souci.\n\nÀ très vite,\n${sign}`)}}
   if(kind==='r24')return{su:`À demain${fn?' '+fn:''} !`,body:`${hello}\n\nUn petit mot pour notre ${noun} demain à ${h}. ${where}\n${pts?pts+'\n':''}\nVenez comme vous êtes, avec vos questions : on y verra clair ensemble. Si vous avez un empêchement, dites-le-moi simplement, on décale.\n\nÀ demain !\n${sign}`};
   if(kind==='r3')return{su:`Tout à l'heure à ${h}`,body:`${hello}\n\nJuste un coucou pour notre ${noun} de tout à l'heure, à ${h}. ${where}\n\nÀ très vite !\n${sign}`};
@@ -606,6 +618,12 @@ function rdvMsg(p,kind){
   const ty=p.rdvType||'visio',n=greetName(p),w=rdvWhen(p),d=new Date(p.rdvAt),h=pad(d.getHours())+'h'+pad(d.getMinutes());
   const lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]'),lieu=p.rdvPlace?' à '+p.rdvPlace:'';
   const hi=`Bonjour${n}, ${SIGN}.`;
+  if(kind==='conf'&&p.rdvMoved){
+    const intro=`${hi} J'ai déplacé ${ty==='tel'?'notre appel':ty==='physique'?'notre rendez-vous':'notre visio'} pour m'adapter à votre emploi du temps, et j'ai bloqué ce nouveau créneau rien que pour vous : `;
+    const end=' J\'espère que vous pourrez être là. Répondez « OK » pour confirmer.';
+    if(ty==='tel')return `${intro}je vous appelle ${w}.${end}`;
+    if(ty==='physique')return `${intro}on se retrouve ${w}${lieu}.${end}`;
+    return withVideo(p,`${intro}on se retrouve en visio ${w} : ${lien}.${end}`)}
   if(kind==='conf'){
     if(ty==='tel')return `${hi} Comme convenu, je vous appelle ${w}. ${ptsText(p)}Répondez « OK » pour confirmer ce créneau.`;
     if(ty==='physique')return `${hi} Comme convenu, on se retrouve ${w}${lieu}. ${ptsText(p)}Répondez « OK » pour confirmer.`;
@@ -708,7 +726,7 @@ function redateClose(){S.redate='';redateRender()}
 // Calcul du nouvel état d'un RDV déplacé (pur : testable)
 function redatePatch(p,val){
   const old=p.rdvAt||'';
-  const patch={rdvAt:val,rem24:false,rem3:false,rem1:false,rem2:false,rdvConfSent:false,showCallFor:'',rdvMsgAI:'',rdvMsgFor:''};
+  const patch={rdvAt:val,rem24:false,rem3:false,rem1:false,rem2:false,rdvConfSent:false,showCallFor:'',rdvMsgAI:'',rdvMsgFor:'',rdvMoved:old||'1'};
   if(p.rdvShow!=='tenu'){patch.rdvShow='';patch.stage='rdv';patch.nextDate='';patch.nextTime='';if(!p.rdvType)patch.rdvType='visio'}
   const rs=(p.rdvs||[]).slice();
   if(rs.length&&p.rdvShow!=='tenu'&&(rs[rs.length-1].show==='absent'||!rs[rs.length-1].show))rs[rs.length-1]={...rs[rs.length-1],at:val,show:''};
@@ -812,8 +830,9 @@ function planRow(e,showDate){
   const hh=(new Date(e.d+'T'+e.t)-Date.now())/36e5;
   const remBtn=(e.kind==='rdv'&&e.type!=='tel'&&hh>-0.25)?`<button class="btn sm primary" data-act="rem-open" data-id="${esc(p.id)}" data-k="${remKindAt(hh)}">Message de rappel${p[REM_K[remKindAt(hh)].f]?' ✓':''}</button>`:'';
   const absBtn=(e.kind==='rdv'&&e.st==='absent')?`<button class="btn sm primary" data-act="abs-open" data-id="${esc(p.id)}">Message d'absence</button>`:'';
+  const vldBtn=(e.kind==='rdv'&&e.st!=='tenu')?`<button class="btn sm primary" data-act="rq-plan" data-id="${esc(p.id)}" data-s="tenu">✅ RDV tenu</button><button class="btn sm" data-act="rq-plan" data-id="${esc(p.id)}" data-s="non">❌ N'a pas eu lieu</button>`:'';
   const redBtn=e.kind!=='rap'?`<button class="btn sm" data-act="rdv-redate" data-id="${esc(p.id)}">🗓 Changer l'heure</button>`:'';
-  const btn=remBtn+absBtn+redBtn+(e.kind==='rap'?`<button class="btn sm primary" data-act="al-open" data-id="${esc(p.id)}">Appeler</button>`:`<button class="btn sm" data-act="rdvopen" data-id="${esc(p.id)}">Fiche de RDV</button><button class="btn sm" data-act="open" data-id="${esc(p.id)}">Fiche</button>`);
+  const btn=vldBtn+remBtn+absBtn+redBtn+(e.kind==='rap'?`<button class="btn sm primary" data-act="al-open" data-id="${esc(p.id)}">Appeler</button>`:`<button class="btn sm" data-act="rdvopen" data-id="${esc(p.id)}">Fiche de RDV</button><button class="btn sm" data-act="open" data-id="${esc(p.id)}">Fiche</button>`);
   const dt=showDate?`<span class="muted sm">${esc(new Date(e.d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}))}</span> `:'';
   return `<div class="row" style="justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:10px 0;gap:8px;flex-wrap:wrap"><span>${dt}<b style="font-size:1.1em">${esc(e.t.replace(':','h'))}</b> · ${ic} ${lab}${esc(ty)} · <b>${esc(p.name)}</b> ${stt}${late}<br>${p.dirigeant?'<span class="muted sm">'+esc(p.dirigeant)+'</span> · ':''}${tel} ${place}</span><span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${link}${btn}</span></div>`}
 const PLAN_H=52,PLAN_DUR={rdv:30,tel:20,rap:15};
@@ -1072,7 +1091,7 @@ async function callResult(r){
   const touches=(p.touches||0)+1;
   const base={touches,lastCall:call.t,lastResult:r,rdvType:'',notes:[p.notes||'',note?stamp()+' ✍️ '+note:'',auto?stamp()+' 🤖 Résumé auto (appel du '+stamp(call.t)+') : '+auto:''].filter(Boolean).join('\n')};
   let patch;
-  if(r==='rdv'||r==='rdvv'||r==='rdvp')patch={...base,stage:'rdv',rdvAt,rdvType:ty,rdvPlace:ty==='physique'?place:'',rdvLink:link,pts,rdvMsgAI:'',nextDate:'',rdvShow:'',rem24:false,rem3:false,rem1:false,rem2:false,rdvConfSent:false};
+  if(r==='rdv'||r==='rdvv'||r==='rdvp')patch={...base,stage:'rdv',rdvAt,rdvType:ty,rdvPlace:ty==='physique'?place:'',rdvLink:link,pts,rdvMsgAI:'',rdvMoved:'',nextDate:'',rdvShow:'',rem24:false,rem3:false,rem1:false,rem2:false,rdvConfSent:false};
   else if(r==='rdvt')patch={...base,stage:'contacte',rdvAt,rdvType:'tel',pts,rdvMsgAI:'',nextDate:rdvAt.slice(0,10),rdvShow:''};
   else if(r==='rap'||r==='ans')patch={...base,stage:'contacte',nextDate:date};
   else if(r==='nr'||r==='rep'){const joined=callsOf(p.id).some(c=>c.joint);const ctries=callsOf(p.id).filter(c=>isCall(c)&&(!p.cycleStart||c.t>=p.cycleStart)).length+1;
@@ -1629,7 +1648,7 @@ function debriefData(from,to,noPrev){
   const len0=dayDiff(from,to),wkB=len0>62,bk={};
   for(let i=0;i<len0;i++){const d=addDays(from,i),k=wkB?weekStart(d):d,r=(bk[k]=bk[k]||{d:k,n:0,dec:0,rdv:0,enc:0}),m=dm[d];if(m){r.n+=m.n;r.dec+=m.dec;r.rdv+=m.rdv}r.enc+=em[d]||0}
   const days=Object.values(bk),workDays=Object.keys(dm).length;
-  const sign=S.clients.reduce((a,c)=>a+(+c.price||0),0),got=payAll().reduce((a,q)=>a+q.amt,0);
+  const sign=S.clients.filter(c=>c.signedAt).reduce((a,c)=>a+(+c.price||0),0),got=payAll().reduce((a,q)=>a+q.amt,0);
   const byDay={};S.calls.filter(isCall).forEach(c=>{const d=dayOf(c.t);byDay[d]=(byDay[d]||0)+1});const monthBest=Math.max(0,...Object.entries(byDay).filter(([d])=>d.slice(0,7)===to.slice(0,7)).map(([,v])=>v));
   let rec=null;if(from===to&&!noPrev){const by={};S.calls.filter(isCall).forEach(c=>{const d=dayOf(c.t);if(d!==from)by[d]=(by[d]||0)+1});const best=Math.max(0,...Object.values(by));rec={best,beaten:L.length>best&&best>0}}
   const len=dayDiff(from,to),x={from,to,d:from,len,n:L.length,dec:ans.length,real:real.length,rdv,tel,prevus:tenus+abs+pend,tenus,abs,pend,r1,r2p,r2,sgN,sgR1,sgR2:sgN-sgR1,amt,enc,noPay,talk,talkN,work,workDays,bucket:wkB?'week':'day',monthBest,bestHour:bh?{h:+bh[0],rate:Math.round(100*bh[1].a/bh[1].n),n:bh[1].n}:null,doors,terRdv,ter,terMet:ter.rdv+ter.interesse+ter.refus+ter.rappel,days,cum:{sign,got,rest:Math.max(0,sign-got)},streak:debStreak(to),rec};
@@ -1645,10 +1664,13 @@ function debriefText(x){
   const per=x.all?'depuis le début':x.from===x.to?'du jour':(x.len===6&&new Date(x.from+'T12:00:00').getDay()===1)?'de la semaine':'de la période';
   return `Débrief ${per} · ${debLabel(x)}\n💰 Encaissé (virements reçus) : ${money(x.enc)}\n✍️ Contracté (signé) : ${money(x.amt)}${x.cum.sign?'\n   Reste à encaisser sur tous les contrats : '+money(x.cum.rest)+' ('+money(x.cum.got)+' reçus sur '+money(x.cum.sign)+')':''}\n📞 ${x.n} appels${dl(cm.n,x.prev&&x.prev.n)} · ${x.dec} décrochés (${pct(x.dec,x.n)}) · ${x.real} vraies conversations (${pct(x.real,x.n)})\n📅 ${x.rdv} RDV pris (visio/physique)${dl(cm.rdv,x.prev&&x.prev.rdv)} · ${pct(x.rdv,x.dec)} des décrochés · ${pct(x.rdv,x.n)} des appels${x.tel?' · +'+x.tel+' RDV tél non comptés':''}\n✅ Show up : ${x.tenus} tenus / ${x.tenus+x.abs} (${pct(x.tenus,x.tenus+x.abs)})${x.pend?' · '+x.pend+' à qualifier':''}\n🔁 R2 prévus ${x.r2p} · R2 tenus ${x.r2}\n🤝 Signés ${x.sgN} (${x.sgR1} en R1 direct, ${x.sgR2} en R2) · ${pct(x.sgN,x.tenus)} des RDV tenus${x.sgN?'\n🎯 Pour 1 client signé : '+Math.round(x.n/x.sgN)+' appels · '+Math.round(x.dec/x.sgN)+' décrochés · '+(Math.round(10*x.tenus/x.sgN)/10)+' RDV tenus':''}${x.doors?'\n🚶 Entreprises vues (terrain) : '+x.doors+' · '+x.terMet+' responsables rencontrés ('+pct(x.terMet,x.doors)+') · '+x.terRdv+' RDV ('+pct(x.terRdv,x.terMet)+' des rencontrés) · '+terSub(x):''}${x.work?'\n💻 Temps de travail dans l\'app : '+fmtDur(x.work)+(x.n?' · '+(Math.round(10*x.n/(x.work/3600))/10)+' appels par heure de travail':''):''}${x.talk?'\n⏱ Temps au téléphone : '+fmtDur(x.talk)+' (≈ '+Math.round(x.talk/x.talkN)+' s par appel)'+(x.work?' · '+pct(x.talk,x.work)+' du temps de travail':''):''}${x.bestHour?'\n🕘 Meilleure heure : '+x.bestHour.h+' h ('+x.bestHour.rate+' % de décroché)':''}${x.streak>1?'\n🔥 '+x.streak+' jours d\'appels d\'affilée':''}${x.rec&&x.rec.beaten?'\n🏆 Record d\'appels battu (ancien : '+x.rec.best+')':''}`}
 function debBars(x){const D=x.days;if(D.length<2)return'';const W=1000,H=105,bw=W/D.length,mx=Math.max(1,...D.map(d=>d.n)),u=H-6;
-  let s=`<svg viewBox="0 0 ${W} ${H+32}" style="width:100%;height:auto;display:block" role="img" aria-label="Appels et RDV par jour">`;
+  let s=`<svg viewBox="0 -30 ${W} ${H+62}" style="width:100%;height:auto;display:block" role="img" aria-label="Appels et RDV par jour">`;
   D.forEach((d,i)=>{const h=Math.round(u*d.n/mx),hr=d.rdv?Math.max(4,Math.round(u*d.rdv/mx)):0,xx=i*bw+bw*.15,w=bw*.7,wd=DAYS_L[new Date(d.d+'T12:00:00').getDay()].slice(0,3);
     s+=`<rect x="${xx.toFixed(1)}" y="${H-Math.max(h,2)}" width="${w.toFixed(1)}" height="${Math.max(h,2)}" rx="4" fill="#6b7a3a"/>`;
     if(hr)s+=`<rect x="${xx.toFixed(1)}" y="${H-hr}" width="${w.toFixed(1)}" height="${hr}" rx="4" fill="#e0a526"/>`;
+    {const cx=(xx+w/2).toFixed(1),top=H-Math.max(h,2),fs=D.length>10?10:13;
+      if(D.length<=10)s+=`<text x="${cx}" y="${top-17}" font-size="${fs}" text-anchor="middle" font-weight="700" fill="currentColor">${d.n} appel${d.n>1?'s':''}</text><text x="${cx}" y="${top-4}" font-size="${fs-1}" text-anchor="middle" font-weight="700" fill="#c18a22">${d.rdv} RDV</text>`;
+      else s+=`<text x="${cx}" y="${top-4}" font-size="${fs}" text-anchor="middle" font-weight="700" fill="currentColor">${d.n}<tspan fill="#c18a22">·${d.rdv}</tspan></text>`}
     s+=`<title>${d.d} : ${d.n} appels, ${d.rdv} RDV</title><text x="${(xx+w/2).toFixed(1)}" y="${H+15}" font-size="${D.length>10?9:11}" text-anchor="middle" fill="currentColor" opacity=".7">${x.bucket==='week'?d.d.slice(8)+'/'+d.d.slice(5,7):D.length>10?d.d.slice(8):wd}</text>`;
     if(d.enc)s+=`<text x="${(xx+w/2).toFixed(1)}" y="${H+28}" font-size="10" text-anchor="middle" fill="#2f7d3a" font-weight="700">${Math.round(d.enc)}€</text>`});
   return s+'</svg>'}
@@ -2593,7 +2615,7 @@ const GOAL={cash:[8000,10000],end:'2026-12-31',steps:[['2026-11-13',1],['2026-11
 function workDaysLeft(to){let n=0,d=today();while(d<=to){if(new Date(d+'T12:00:00').getDay()!==0)n++;d=addDays(d,1)}return n}
 function goalCalc(){
   const t=today();
-  const signed=Math.max(S.clients.length,S.prospects.filter(p=>p.stage==='signe').length);
+  const signed=Math.max(S.clients.filter(c=>c.signedAt).length,S.prospects.filter(p=>p.stage==='signe').length);
   const cash=S.clients.reduce((s,c)=>{if((c.payments||[]).length)return s+c.payments.reduce((a,q)=>a+(+q.amt||0),0);const k=cliKpi(c);return s+(c.signedAt&&c.signedAt<=t?(+c.price||0)/2:0)+(k.qu>=20?(+c.price||0)/2:0)},0);
   const step=GOAL.steps.find(([d,n])=>signed<n);
   const LC=S.calls.filter(isCall),conv=LC.filter(isAns).length,rdvAll=S.calls.filter(c=>isRdvCnt(c.result)).length;
@@ -2824,12 +2846,12 @@ function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C
 
 /* ===== qualification obligatoire des RDV (R1 / R2 / signature) ===== */
 S.rq={id:'',step:''};
-function rdvOverdue(){const cut=Date.now()-10*60000;return S.prospects.filter(p=>p.stage==='rdv'&&p.rdvAt&&new Date(p.rdvAt).getTime()<cut&&!p.rdvShow).sort((a,b)=>a.rdvAt.localeCompare(b.rdvAt))[0]}
-function allRdvs(){const o=[];S.prospects.forEach(p=>{(p.rdvs||[]).forEach(e=>o.push({p,...e}));if(p.rdvShow&&!(p.rdvs||[]).length&&p.rdvAt)o.push({p,n:1,type:p.rdvType||'visio',at:p.rdvAt,show:p.rdvShow,out:p.rdvShow==='tenu'?(p.stage==='signe'?'signe':''):''})});return o}
+function rdvOverdue(){if(S.rqForce){const f=S.prospects.find(q=>q.id===S.rqForce);if(f&&f.rdvShow!=='tenu')return f;S.rqForce=''}const cut=Date.now()-10*60000;return S.prospects.filter(p=>p.stage==='rdv'&&p.rdvAt&&new Date(p.rdvAt).getTime()<cut&&!p.rdvShow).sort((a,b)=>a.rdvAt.localeCompare(b.rdvAt))[0]}
+function allRdvs(){const o=[];S.prospects.forEach(p=>{(p.rdvs||[]).forEach(e=>o.push({p,...e,out:e.out==='signe'&&p.stage!=='signe'&&!(S.clients||[]).some(c=>c.prospectId===p.id&&c.signedAt)?'':e.out}));if(p.rdvShow&&!(p.rdvs||[]).length&&p.rdvAt)o.push({p,n:1,type:p.rdvType||'visio',at:p.rdvAt,show:p.rdvShow,out:p.rdvShow==='tenu'?(p.stage==='signe'?'signe':''):''})});return o}
 async function rqSave(p,entry,patch,logTxt){
   const rdvs=[...(p.rdvs||[]),entry];const full={...patch,rdvs};
   const ok=await guard(()=>DB.update('prospects',p.id,full));
-  if(ok){Object.assign(p,full);logEv(p,'rdv',logTxt);S.rq={id:'',step:''};render();rdvqCheck()}
+  if(ok){Object.assign(p,full);logEv(p,'rdv',logTxt);S.rq={id:'',step:''};S.rqForce='';render();rdvqCheck()}
   return ok}
 function rdvqCheck(){
   let el=document.getElementById('rdvq');
@@ -2842,7 +2864,9 @@ function rdvqCheck(){
   let body='';
   if(S.rq.step===''){
     body=`<h2>Le ${lab} avec ${esc(p.name)} a-t-il eu lieu ?</h2><p class="muted sm">Prévu le ${esc(rdvWhen(p))}. Tu dois répondre pour continuer : c'est ce qui permet de suivre tes vraies moyennes.</p>
-    <div class="rq-btns"><button class="btn primary big" data-act="rq-go" data-s="tenu">✅ Oui, il a eu lieu</button><button class="btn big" data-act="rq-go" data-s="absent">❌ Absent</button><button class="btn big" data-act="rq-go" data-s="decale">🔁 Décalé</button></div>`}
+    <div class="rq-btns"><button class="btn primary big" data-act="rq-go" data-s="tenu">✅ Oui, il a eu lieu</button><button class="btn big" data-act="rq-go" data-s="absent">❌ Absent</button><button class="btn big" data-act="rq-go" data-s="decale">🔁 Décalé</button>${S.rqForce?'<button class="btn" data-act="rq-close">Fermer</button>':''}</div>`}
+  else if(S.rq.step==='non'){
+    body=`<h2>Le ${lab} avec ${esc(p.name)} n'a pas eu lieu. Pourquoi ?</h2><div class="rq-btns"><button class="btn big" data-act="rq-go" data-s="absent">❌ Absent, il ne s'est pas présenté</button><button class="btn big" data-act="rq-go" data-s="decale">🔁 Décalé, nouvelle date</button><button class="btn" data-act="rq-close">Fermer</button></div>`}
   else if(S.rq.step==='absent'){
     body=`<h2>${esc(p.name)} ne s'est pas présenté</h2><p class="muted sm">Un rappel est programmé demain à 10 h pour le recontacter.</p><div class="rq-btns"><button class="btn primary big" data-act="rq-do" data-d="absent">Confirmer l'absence</button><button class="btn" data-act="rq-go" data-s="">← Retour</button></div>`}
   else if(S.rq.step==='decale'){
@@ -2865,7 +2889,7 @@ async function rqDo(d){
   const n=p.rdvN||1,ent=(show,extra)=>({n,type:p.rdvType||'visio',at:p.rdvAt,show,rem:remSnap(p),...extra});
   if(d==='absent'){const ok=await rqSave(p,ent('absent'),{rdvShow:'absent',stage:'contacte',nextDate:workday(1),nextTime:'10:00',rdvType:''},`R${n} ${RDV_T[p.rdvType||'visio']} : absent`);if(ok)absOpen(p);return ok}
   if(d==='decale'){const at=v('rq-at');if(!at){toast('Choisis la nouvelle date et heure.');return}
-    const ok=await rqSave(p,ent('decale'),{rdvAt:at,rdvShow:'',rem24:false,rem3:false,rem1:false,rem2:false,rdvConfSent:false},`R${n} décalé au ${fdt(at)}`);if(ok)S.lastRDV=p.id;return}
+    const ok=await rqSave(p,ent('decale'),{rdvAt:at,rdvShow:'',rem24:false,rem3:false,rem1:false,rem2:false,rdvConfSent:false,rdvMoved:p.rdvAt||'1'},`R${n} décalé au ${fdt(at)}`);if(ok)S.lastRDV=p.id;return}
   if(d==='signe'){const amt=+v('rq-amt')||0;
     const e=ent('tenu',{out:'signe',amount:amt});
     const id='k'+uid(),sc=settings();const o={prospectId:p.id,name:p.name,phone:p.phone||'',email:p.email||'',contact:'',price:amt||sc.pilotPrice,budgetDay:sc.budgetDay,signedAt:today(),status:'onboarding',checklist:{contrat:today()},metrics:[],notes:'',caseOk:false};
@@ -2907,6 +2931,8 @@ document.addEventListener('click',async e=>{
     try{const n=await fathomPull(p,body);
       toast(n?n+' débrief(s) Fathom ajouté(s) à l\'historique.':(a==='fathom-link'?'Réunion introuvable avec ce lien (ou déjà ajoutée).':'Aucun nouveau débrief Fathom pour cet e-mail.'));render()
     }catch(e){toast('Échec : '+e.message)}return}
+  if(a==='rq-plan'){const p=byId(b.dataset.id);if(p){S.rqForce=p.id;S.rq={id:p.id,step:b.dataset.s||'tenu'};rdvqCheck()}return}
+  if(a==='rq-close'){S.rqForce='';S.rq={id:'',step:''};rdvqCheck();return}
   if(a==='rq-go'){S.rq.step=b.dataset.s||'';rdvqCheck();return}
   if(a==='rq-do'){rqDo(b.dataset.d);return}
   if(a==='rdv-redate'){redateOpen(b.dataset.id);return}
