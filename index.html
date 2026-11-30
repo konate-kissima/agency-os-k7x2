@@ -538,7 +538,7 @@ async function loadAll(){
   const [p,c,cl,st,ct]=await Promise.all(['prospects','calls','clients','settings','content'].map(x=>DB.list(x)));
   S.content=ct.sort((a,b)=>String(b.d).localeCompare(String(a.d)));S.prospects=p;S.calls=c.sort((a,b)=>String(a.t).localeCompare(String(b.t)));S.clients=cl;
   const m=st.find(x=>x.id==='main');S.settings=m?(({id,...r})=>r)(m):{};
-  st.filter(x=>String(x.id).indexOf('active_')===0).forEach(x=>{const d=String(x.id).slice(7);S.act[d]=Math.max(S.act[d]||0,+x.sec||0)});S.genes=st.filter(x=>String(x.id).indexOf('gene_')===0);S.loaded=true;
+  st.filter(x=>String(x.id).indexOf('active_')===0).forEach(x=>{const d=String(x.id).slice(7);S.act[d]=Math.max(S.act[d]||0,+x.sec||0)});S.genes=st.filter(x=>String(x.id).indexOf('gene_')===0);S.todos=st.filter(x=>String(x.id).indexOf('todo_')===0);S.loaded=true;
 }
 let rt;function refresh(){if(S.bulk){S.bulkDirty=1;return}clearTimeout(rt);rt=setTimeout(async()=>{try{await loadAll()}catch(e){S.err=String(e.message||e)}render()},150)}
 async function guard(fn){try{await fn();return true}catch(e){toast('Erreur : '+(e.message||e));return false}}
@@ -2971,6 +2971,16 @@ document.addEventListener('click',async e=>{
   if(a==='playlocal'){const base=b.dataset.f;try{const dir=await recDirGet(true);if(!dir)throw 0;let f=null;for(const e of ['mp3','webm']){try{f=await (await dir.getFileHandle(base+'.'+e)).getFile();break}catch(_){}}if(!f)throw 0;b.outerHTML='<audio controls autoplay src="'+URL.createObjectURL(f)+'" style="vertical-align:middle;max-width:100%"></audio>'}catch(e){toast('Fichier introuvable dans le dossier choisi : « '+base+' ». Il est sur un autre ordinateur, déplacé, ou le dossier n\'est pas autorisé.')}return}
   if(a==='rec-keep'){recAskHide();clearTimeout(S.rec.askT);clearTimeout(S.rec.timer);S.rec.timer=setTimeout(recAsk,30*60000);return}
   if(a==='rec-end'){recAskHide();clearTimeout(S.rec.askT);if(S.rec.mr&&S.rec.mr.state!=='inactive')S.rec.mr.stop();return}
+  if(a==='todo-toggle'){S.todoOpen=!S.todoOpen;rhythmRender();return}
+  if(a==='todo-due'){S.todoDue=b.dataset.d==='0'?'':b.dataset.d;rhythmRender();return}
+  if(a==='todo-add'){const i=document.getElementById('todo-new');const v=i?i.value:'';if(i)i.value='';await todoAdd(v);return}
+  if(a==='todo-sug'){const x=todoSuggest()[+b.dataset.i];if(x)await todoAdd(x.text,{pid:x.pid,src:x.src,due:today()});return}
+  if(a==='todo-done'||a==='todo-del'){const x=(S.todos||[]).find(q=>q.id===b.dataset.id);if(x){if(a==='todo-del'){if(await guard(()=>DB.del('settings',x.id)))S.todos=S.todos.filter(q=>q!==x)}else{const pt={done:true,doneAt:new Date().toISOString()};if(await guard(()=>DB.update('settings',x.id,pt)))Object.assign(x,pt)}rhythmRender()}return}
+  if(a==='startq-go'){rhSet('aos_startq',today());workSet(true);rhythmRender();return}
+  if(a==='startq-no'){rhSet('aos_startq',today());rhythmRender();return}
+  if(a==='endq-note'){rhSet('aos_endq',today());rhythmRender();geneOpen();return}
+  if(a==='endq-todo'){rhSet('aos_endq',today());S.todoOpen=true;rhythmRender();return}
+  if(a==='endq-ok'){rhSet('aos_endq',today());rhythmRender();return}
   if(a==='mrdone'){const p=byId(b.dataset.id);if(p){const pt={mailReplyDone:new Date().toISOString()};const ok=await guard(async()=>{await DB.update('prospects',p.id,pt)});if(ok){Object.assign(p,pt);toast('Réponse traitée.');render()}}return}
   if(a==='pres-toggle'){S.presOpen=!S.presOpen;const d=$('#presd'),t=$('#presd-tab');if(d)d.classList.toggle('on',S.presOpen);if(t)t.classList.toggle('hid',S.presOpen);return}
   if(a==='callnext'){callNext();return}
@@ -3094,6 +3104,7 @@ document.addEventListener('change',e=>{
   else if(t.id==='csvf'&&t.files[0]){const r=new FileReader();r.onload=()=>importCSV(String(r.result));r.readAsText(t.files[0])}
 });
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.type==='datetime-local'&&t.id){const sp=$('#'+t.id+'-s');if(sp)sp.textContent=dtFmt(t.value)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='todo-new'){e.preventDefault();const v=e.target.value;e.target.value='';todoAdd(v)}});
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='waq'){S.call.waq=t.value;const r=$('#wares');if(r)r.innerHTML=waList(t.value);return}
@@ -3206,6 +3217,51 @@ async function geneSave(){
   const p=S.tab==='appels'&&S.call.pid?byId(S.call.pid):null;
   const id='gene_'+Date.now(),doc={text,t:new Date().toISOString(),tab:S.tab,...(p?{pid:p.id,pname:p.name}:{}),...(g.audio?{audio:g.audio}:{}),done:false};
   if(await guard(()=>DB.set('settings',id,doc))){(S.genes=S.genes||[]).push({id,...doc});g.text='';g.audio='';{const ta=document.getElementById('genet');if(ta)ta.value=''}g.msg='Enregistré ✔ On le règle en fin de journée.';toast('Gêne enregistrée.');geneRender()}}
+/* ================= rythme de travail : démarrage, fin de journée, liste « À faire » (tout dans des volets/fenêtres qu'on ferme) ================= */
+S.todos=[];S.todoOpen=false;S.todoDue='';
+const hmNow=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const rhGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},rhSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const todoOpenList=()=>(S.todos||[]).filter(t=>!t.done).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
+function todoSuggest(){
+  const t=today(),have=new Set((S.todos||[]).map(x=>x.src||''));const o=[];
+  (S.prospects||[]).forEach(p=>{
+    if(p.optout||p.stage==='perdu'||p.stage==='stop')return;
+    if(p.mailSent&&p.mailDue&&p.mailDue<=t&&!p.mailReply&&!p.mailBounce&&!have.has('relance-mail:'+p.id+':'+p.mailDue))o.push({src:'relance-mail:'+p.id+':'+p.mailDue,text:'Relancer '+p.name+' par mail (R2) : pas de réponse depuis le mail du '+fdate(p.mailSent),pid:p.id});
+    if(p.stage==='rdv_fait'&&!p.nextDate&&p.rdvAt&&String(p.rdvAt).slice(0,10)<=addDays(t,-2)&&!have.has('suivi:'+p.id+':'+String(p.rdvAt).slice(0,10)))o.push({src:'suivi:'+p.id+':'+String(p.rdvAt).slice(0,10),text:'Faire le suivi de '+p.name+' (RDV tenu le '+fdate(String(p.rdvAt).slice(0,10))+', pas de suite prévue)',pid:p.id})});
+  return o.slice(0,8)}
+function todoBadge(){const t=today();return todoOpenList().filter(x=>!x.due||x.due<=t).length}
+function todoHTML(){
+  const t=today(),L=todoOpenList(),sug=todoSuggest(),wk=addDays(t,(7-new Date(t+'T12:00:00').getDay())%7||7);
+  const lab=d=>!d?'Sans date':d<t?'En retard':d===t?'Aujourd\'hui':d===addDays(t,1)?'Demain':'Plus tard : '+fdate(d);
+  const groups={};L.forEach(x=>{const k=!x.due?'z':x.due<t?'a':x.due;(groups[k]=groups[k]||[]).push(x)});
+  const rows=Object.keys(groups).sort().map(k=>`<div class="sm" style="margin:10px 0 4px"><b>${esc(lab(k==='a'?addDays(t,-1):k==='z'?'':k))}</b></div>`+groups[k].map(x=>`<div class="row" style="align-items:flex-start;gap:8px;border-top:1px solid var(--line);padding:6px 0"><button type="button" class="btn sm" data-act="todo-done" data-id="${esc(x.id)}" aria-label="Fait">✓</button><span style="flex:1" class="sm">${esc(x.text)}${x.pid&&byId(x.pid)?` <a href="#" data-act="open" data-id="${esc(x.pid)}">fiche</a>`:''}</span><button type="button" class="btn sm" data-act="todo-del" data-id="${esc(x.id)}" aria-label="Supprimer">✕</button></div>`).join('')).join('');
+  const sh=sug.map((x,i)=>`<div class="row" style="gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding:6px 0"><span style="flex:1" class="sm">💡 ${esc(x.text)}</span><button type="button" class="btn sm primary" data-act="todo-sug" data-i="${i}">Ajouter</button></div>`).join('');
+  return `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b>📝 À faire (${L.length})</b><button type="button" class="btn sm" data-act="todo-toggle">Réduire ✕</button></div>
+  <div class="row" style="gap:6px;flex-wrap:wrap"><input id="todo-new" type="text" placeholder="Ex. envoyer l'offre à M. Niang" style="flex:1;min-width:150px"><button type="button" class="btn primary sm" data-act="todo-add">Ajouter</button></div>
+  <div class="row" style="gap:6px;margin:6px 0;flex-wrap:wrap"><span class="muted sm">Pour :</span><button type="button" class="btn sm${S.todoDue==='0'||!S.todoDue?' primary':''}" data-act="todo-due" data-d="0">Aujourd'hui</button><button type="button" class="btn sm${S.todoDue==='1'?' primary':''}" data-act="todo-due" data-d="1">Demain</button><button type="button" class="btn sm${S.todoDue==='w'?' primary':''}" data-act="todo-due" data-d="w">Cette semaine</button></div>
+  ${rows||'<p class="muted sm">Rien à faire pour l\'instant.</p>'}${sug.length?`<div class="sm" style="margin:14px 0 4px"><b>Proposé par l'outil</b></div>${sh}`:''}`}
+function rhythmRender(){
+  if(!S.loaded||S.rdvOnly||(DB.mode==='cloud'&&!S.user)){const e=document.getElementById('rhy');if(e)e.remove();return}
+  let el=document.getElementById('rhy');
+  if(!el){el=document.createElement('div');el.id='rhy';document.body.appendChild(el)}
+  const t=today(),wd=new Date().getDay(),m=hmNow();
+  let h='';
+  const n=todoBadge(),open=!!S.todoOpen;
+  h+=`<style>#todod{position:fixed;top:0;right:0;height:100vh;width:min(420px,92vw);background:var(--surface,#fff);box-shadow:-8px 0 30px rgba(0,0,0,.18);z-index:901;transform:translateX(100%);transition:transform .28s ease;overflow-y:auto;padding:14px}#todod.on{transform:none}#todod-tab{position:fixed;top:68%;right:0;z-index:898;border:0;border-radius:10px 0 0 10px;background:#68752b;color:#fff;font-weight:700;padding:12px 10px;cursor:pointer;box-shadow:-3px 3px 12px rgba(0,0,0,.2);writing-mode:vertical-rl}#todod-tab.hid{display:none}.rhq{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:950;background:var(--surface,#fff);border:2px solid #b8892b;border-radius:14px;box-shadow:0 10px 34px rgba(0,0,0,.28);padding:16px 18px;width:min(460px,94vw)}</style>`;
+  h+=`<button type="button" id="todod-tab" class="${open?'hid':''}" data-act="todo-toggle">📝 À faire${n?' ('+n+')':''}</button><aside id="todod" class="${open?'on':''}">${open?todoHTML():''}</aside>`;
+  if(!WK.on&&wd!==0&&m>=360&&m<14*60&&rhGet('aos_startq')!==t)
+    h+=`<div class="rhq" id="startq"><b>☀️ Tu commences ta journée ?</b><p class="sm muted" style="margin:6px 0 10px">Je lance le chrono pour que ton temps de travail soit juste.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" data-act="startq-go">▶ Oui, c'est parti</button><button type="button" class="btn" data-act="startq-no">Pas encore</button></div></div>`;
+  else if(wd!==0&&m>=21*60+30&&rhGet('aos_endq')!==t){
+    const gn=(S.genes||[]).filter(x=>!x.done).length,mr=mailReplyPending().length,td=todoBadge();
+    h+=`<div class="rhq" id="endq"><b>🌙 Fin de journée : qu'est-ce qui t'a gêné aujourd'hui ?</b><p class="sm" style="margin:6px 0 10px">${gn?'<b>'+gn+'</b> « Ça me gêne » à traiter. ':'Aucun « Ça me gêne » en attente. '}${td?'<b>'+td+'</b> chose'+(td>1?'s':'')+' à faire. ':''}${mr?'<b>'+mr+'</b> réponse'+(mr>1?'s':'')+' mail à traiter.':''}</p><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" data-act="endq-note">🎙 Noter un « Ça me gêne »</button>${td?'<button type="button" class="btn" data-act="endq-todo">📝 Voir ma liste</button>':''}<button type="button" class="btn" data-act="endq-ok">Rien, merci</button></div></div>`}
+  if(el.dataset.h!==h){const keep=(document.getElementById('todo-new')||{}).value||'';el.innerHTML=h;el.dataset.h=h;const i=document.getElementById('todo-new');if(i&&keep)i.value=keep}}
+setInterval(rhythmRender,5000);
+async function todoAdd(text,extra){
+  text=String(text||'').trim();if(!text)return;const t=today();
+  let due=S.todoDue==='1'?addDays(t,1):S.todoDue==='w'?addDays(t,(5-new Date(t+'T12:00:00').getDay()+7)%7||0):t;
+  if(extra&&extra.due!==undefined)due=extra.due;
+  const id='todo_'+Date.now()+Math.floor(Math.random()*100),doc={text,due,done:false,t:new Date().toISOString(),...(extra&&extra.pid?{pid:extra.pid}:{}),...(extra&&extra.src?{src:extra.src}:{})};
+  if(await guard(()=>DB.set('settings',id,doc))){(S.todos=S.todos||[]).push({id,...doc});rhythmRender()}}
 /* ================= fiche de RDV (fenêtre partageable, sans menu) ================= */
 S.rdvOnly=(()=>{const m=String(location.hash||'').match(/^#rdv=(.+)$/);try{return m?decodeURIComponent(m[1]):''}catch(e){return ''}})();
 const RDVO={n:15,jours:90,f1:1500,f2:1500,min:30,prol:30,garantie:'rembourse'};
