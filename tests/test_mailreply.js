@@ -1,0 +1,34 @@
+const { chromium } = require('playwright');
+const fs = require('fs');
+(async () => {
+  const b = await chromium.launch(); const pg = await (await b.newContext()).newPage();
+  const errs = []; pg.on('pageerror', e => errs.push(e.message));
+  const tmp = fs.mkdtempSync('/tmp/aos-'); fs.copyFileSync('/home/claude/agency-os-k7x2/index.html', tmp + '/index.html');
+  fs.writeFileSync(tmp + '/config.js', 'window.AOS_CONFIG={url:"",key:""};');
+  await pg.goto('file://' + tmp + '/index.html'); await pg.waitForSelector('.chal'); await pg.evaluate(() => { S.chal = false; render() });
+  const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1 } else console.log('ok  ', m) };
+  const r = await pg.evaluate(async () => {
+    S.loaded = true;
+    const p = { id: 'zm1', name: 'Mail Test', stage: 'contacte', email: 'a@b.fr', dirigeant: 'Paul Test', mailSent: '2026-11-25', mailDue: '2026-11-28' };
+    S.prospects.push(p);
+    const before = !!document.getElementById('presd');
+    Object.assign(p, { mailReply: '2026-11-30T08:00:00Z', mailReplyTxt: 'Ok envoyez-moi les prix', mailReplySubject: 'Notre échange' });
+    S.presOpen = false; render();
+    const html = (document.getElementById('presd') || {}).innerHTML || '';
+    const opened = !!(document.getElementById('presd') || { classList: { contains: () => false } }).classList.contains('on');
+    const box = document.querySelector('.mrbox');
+    box.value = 'Bonjour Paul, voici mon message modifié'; box.dispatchEvent(new Event('input', { bubbles: true }));
+    const gm = (document.querySelector('#mrbtns-zm1 a[href*="mail.google.com"]') || {}).href || '';
+    p.mailReplyDone = 'x'; render();
+    const after = (document.getElementById('presd') || {}).innerHTML || '';
+    return { before, html, opened, gm, gone: !/Mail Test a répondu/.test(after) };
+  });
+  ok(!r.before, 'pas de volet sans réponse');
+  ok(/Mail Test a répondu à ton mail/.test(r.html) && /Ok envoyez-moi les prix/.test(r.html), 'carte de réponse dans le volet');
+  ok(/Bonjour Paul/.test(r.html) && /15 minutes en visio/.test(r.html), 'brouillon préparé');
+  ok(r.opened, 'volet ouvert automatiquement à la réponse');
+  ok(/su=Re%3A%20Notre%20%C3%A9change/.test(r.gm) && /message%20modifi%C3%A9/.test(r.gm), 'bouton Gmail avec objet Re: et texte modifié');
+  ok(r.gone, 'carte disparaît après « fait »');
+  ok(errs.length === 0, 'aucune erreur JS ' + errs.join('|'));
+  await b.close();
+})();
