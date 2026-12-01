@@ -1011,7 +1011,7 @@ function appelsHTML(){
   let cur=forced||(S.call.pid?byId(S.call.pid):null);
   if(!forced&&(!cur||!Q.some(x=>x.id===cur.id)))cur=Q[0]||null;
   if(cur&&S.call.pid!==cur.id&&S.rec&&S.rec.on&&S.rec.mr&&S.rec.mr.state!=='inactive'){S.rec.discard=true;S.rec.mr.stop();S.rec.on=false;toast('Enregistrement de la fiche précédente arrêté (non utilisé).')}
-  if(cur&&S.call.pid!==cur.id){S.call.pid=cur.id;S.call.sstep=0;S.call.note='';S.call.auto='';S.call.obj='—';S.call.obj2='';S.call.audio='';S.call.rdvAt='';S.call.date='';S.call.time='';S.call.step='';S.call.panel='';S.call.transcript='';S.call.audioPath='';S.call.audioFile='';S.call.pt1='';S.call.pt2='';S.call.pt3='';S.call.place='';S.call.link='';S.call.dur=0;S.call.hold='';S.call.holdCall=''}
+  if(cur&&S.call.pid!==cur.id){S.call.pid=cur.id;S.call.sstep=0;S.call.note='';S.call.auto='';S.call.obj='—';S.call.obj2='';S.call.audio='';S.call.rdvAt='';S.call.date='';S.call.time='';S.call.step='';S.call.panel='';S.call.transcript='';S.call.audioPath='';S.call.audioFile='';S.call.pt1='';S.call.pt2='';S.call.pt3='';S.call.place='';S.call.link='';S.call.dur=0;S.call.hold='';S.call.holdCall='';if(S.turbo&&S.call.autoNext){S.call.autoNext=false;setTimeout(turboArm,60)}}
   if(!cur)S.call.pid='';
   const ang=S.call.angle||sc.angle;
   const gc=goals().conv,zc=zoneOf(st.conv,gc[0],Math.round(gc[0]/2));
@@ -1059,7 +1059,7 @@ function appelsHTML(){
    ${cur.mailReply?`<div class="card" style="border:2px solid #b8892b;margin:6px 0;padding:8px 10px"><b>${cur.mailBounce?'✉️ Mail rejeté (adresse invalide)':'✉️ Il a répondu à ton mail'}</b> <span class="muted sm">le ${esc(fdate(cur.mailReply))}</span>${cur.mailReplyTxt?`<div class="sm" style="margin-top:4px">${esc(cur.mailReplyTxt)}</div>`:''}</div>`:''}
    <div class="sm muted cmeta">${cur.rating?'★ '+esc(cur.rating)+' · ':''}${cur.reviews?esc(cur.reviews)+' avis · ':''}${cur.website?`<a href="${esc(cur.website)}" target="_blank" rel="noopener">site</a> · `:'pas de site · '}${cur.mapsUrl?`<a href="${esc(cur.mapsUrl)}" target="_blank" rel="noopener">fiche Google</a> · `:''}${socialLinksHTML(cur)}score ${esc(cur.score||'—')}</div></div>
    <div class="cinfo"><div class="irow"><span class="ilab">Entreprise</span><span class="ival">${companyLine(cur)}</span></div><div class="irow"><span class="ilab">Publicité</span><span class="ival">${adsBlock(cur)}</span></div></div>
-   <div class="numrow phonebox"><button type="button" class="callnum" data-act="copynum" data-n="${esc(normPhone(cur.phone))}" title="Clique pour copier le numéro, puis colle-le dans ton application d'appel (Onoff…)">${esc(fmtPhone(cur.phone))}</button>${cur.phoneLabel?`<span class="muted sm" style="margin-left:6px">${esc(cur.phoneLabel)}</span>`:''}<span class="numact"><a class="btn sm" href="tel:${esc(normPhone(cur.phone))}" title="Ouvre l'app téléphone du Mac (FaceTime) ou de l'iPhone">Appel Mac</a> <button type="button" class="btn sm" data-act="numedit" title="Corriger le numéro ou ajouter une info dessus">✏️ Modifier</button> <button type="button" class="btn sm" data-act="numadd" title="Ajouter un autre numéro (direct du dirigeant, portable, standard…)">➕ Numéro</button></span></div>
+   <div class="numrow phonebox"><button type="button" class="callnum" data-act="copynum" data-n="${esc(normPhone(cur.phone))}" title="Clique pour copier le numéro, puis colle-le dans ton application d'appel (Onoff…)">${esc(fmtPhone(cur.phone))}</button>${cur.phoneLabel?`<span class="muted sm" style="margin-left:6px">${esc(cur.phoneLabel)}</span>`:''}<span class="numact"><a class="btn sm" href="tel:${esc(normPhone(cur.phone))}" title="Ouvre l'app téléphone du Mac (FaceTime) ou de l'iPhone">Appel Mac</a> <button type="button" class="btn sm${S.turbo?' primary':''}" data-act="turbo" title="Turbo : après Pas répondu, Mauvais n° ou Perdu, la fiche suivante est appelée toute seule après 3 s. Pause automatique après un RDV ou un rappel.">⚡ Turbo ${S.turbo?'ON':'OFF'} <kbd class="kh">T</kbd></button> <button type="button" class="btn sm" data-act="numedit" title="Corriger le numéro ou ajouter une info dessus">✏️ Modifier</button> <button type="button" class="btn sm" data-act="numadd" title="Ajouter un autre numéro (direct du dirigeant, portable, standard…)">➕ Numéro</button></span></div>
    ${(cur.phones||[]).map((x,i)=>`<div class="numrow phonebox" style="margin-top:4px"><button type="button" class="callnum" data-act="copynum" data-n="${esc(normPhone(x.n))}" title="Clique pour copier le numéro">${esc(fmtPhone(x.n))}</button>${x.label?`<span class="muted sm" style="margin-left:6px">${esc(x.label)}</span>`:''}<span class="numact"><a class="btn sm" href="tel:${esc(normPhone(x.n))}">Appel Mac</a> <button type="button" class="btn sm" data-act="numprim" data-i="${i}" title="En faire le numéro principal">★ Principal</button> <button type="button" class="btn sm" data-act="numdel" data-i="${i}" title="Retirer ce numéro">✕</button></span></div>`).join('')}
    ${S.call.addNum===cur.id?`<div class="row" style="gap:6px;margin:6px 0;flex-wrap:wrap"><input id="cphone2" type="tel" placeholder="Autre numéro" value="${esc(S.call.aphone||'')}" style="min-width:170px"><input id="cphlab2" placeholder="Info (ex : portable de Mohamed, standard, après 18h)" value="${esc(S.call.alab||'')}" style="min-width:260px;flex:1"><button class="btn primary sm" data-act="numaddsave">Ajouter</button><button class="btn sm" data-act="numadd">Annuler</button></div>`:''}
    ${S.call.editNum===cur.id?`<div class="row" style="gap:6px;margin:6px 0;flex-wrap:wrap"><input id="cphone" type="tel" placeholder="Nouveau numéro" value="${esc(S.call.ephone!=null&&S.call.ephone!==''?S.call.ephone:(cur.phone||''))}" style="min-width:200px"><input id="cphlab" placeholder="Info sur ce numéro (ex : direct du gérant)" value="${esc(S.call.elab!=null&&S.call.elab!==''?S.call.elab:(cur.phoneLabel||''))}" style="min-width:240px;flex:1"><button class="btn primary sm" data-act="numsave">Enregistrer</button><button class="btn sm" data-act="numedit">Annuler</button></div>`:''}
@@ -1085,7 +1085,7 @@ function appelsHTML(){
 }
 
 const HOLD_RES=['rdv','rdvv','rdvp'];
-function doCallRes(r){if(!WK.on)workSet(true,true,true);if(S.rec.on&&S.rec.mr&&S.rec.mr.state!=='inactive'&&!HOLD_RES.includes(r)){toast('Appel enregistré : la transcription se fait en arrière-plan.');S.rec.afterStop=r;S.rec.mr.stop()}else callResult(r)}
+function doCallRes(r){if(!WK.on)workSet(true,true,true);S.call.autoNext=!HOLD_RES.includes(r)&&r!=='rap';if(S.rec.on&&S.rec.mr&&S.rec.mr.state!=='inactive'&&!HOLD_RES.includes(r)){toast('Appel enregistré : la transcription se fait en arrière-plan.');S.rec.afterStop=r;S.rec.mr.stop()}else callResult(r)}
 let lastSaveAt=0;
 async function callResult(r){
   const p=byId(S.call.pid);if(!p)return;
@@ -2477,6 +2477,7 @@ function aideHTML(){return aideTabsHTML()+`<div class="card"><h2>Explication de 
 <div style="margin-bottom:8px"><span class="btn primary" style="pointer-events:none">RDV visio <kbd class="kh">1</kbd></span> <span class="btn primary" style="pointer-events:none">RDV tél <kbd class="kh">2</kbd></span> <span class="btn primary" style="pointer-events:none">RDV physique <kbd class="kh">3</kbd></span></div>
 <div><span class="btn" style="pointer-events:none">À rappeler <kbd class="kh">4</kbd></span> <span class="btn" style="pointer-events:none">Sans suite <kbd class="kh">5</kbd></span> <span class="btn" style="pointer-events:none">Pas intéressé <kbd class="kh">6</kbd></span> <span class="btn" style="pointer-events:none">Raccroché <kbd class="kh">7</kbd></span> <span class="btn" style="pointer-events:none">Ne plus appeler <kbd class="kh">8</kbd></span></div></div>
 <p><b>Au clavier (Mac) :</b> tu appuies sur le chiffre ou la lettre, sans souris. Les raccourcis ne marchent pas quand tu écris dans un champ (note, numéro…). <b>Échap</b> ferme un panneau.</p>
+<p><b>⚡ Turbo (touche T) :</b> après Pas répondu, Mauvais n°, Pas intéressé, Raccroché ou Ne plus appeler, la fiche suivante s'appelle toute seule après 3 s (Espace pour annuler). Après un RDV ou un rappel, ça s'arrête : tu reprends à la main. <b>🎧 Deux voix :</b> avec BlackHole installé, ta voix et celle du prospect sont dans le même fichier, rangé dans ton dossier « Appels Instinct » au nom de la personne.</p>
 <table class="t sm"><thead><tr><th>Bouton</th><th>Quand</th><th>Ce qui se passe ensuite</th></tr></thead><tbody>
 <tr><td><b>RDV visio</b> (1)</td><td>Il accepte une visio où tu présentes l'offre.</td><td>Tu saisis date et heure (et le lien Meet si tu l'as). La fiche passe en RDV et le message de confirmation est prêt.</td></tr>
 <tr><td><b>RDV téléphonique</b> (2)</td><td>Tu fixes un rappel à heure précise (le but : finir en visio ou en physique).</td><td>Une petite carte te prévient 5 minutes avant. Un message de confirmation est prêt.</td></tr>
@@ -2833,15 +2834,51 @@ function recAsk(){
   el.innerHTML='<b>⏱ L\'enregistrement dure depuis 30 minutes.</b><br>Es-tu toujours en appel ?<div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" data-act="rec-keep">Oui, continuer</button><button class="btn" data-act="rec-end">Non, arrêter</button></div><div class="sm" style="margin-top:6px;color:#777">Sans réponse dans 10 min, l\'enregistrement s\'arrête.</div>';
   try{beep()}catch(e){}
   clearTimeout(S.rec.askT);S.rec.askT=setTimeout(()=>{if(S.rec.on&&S.rec.mr&&S.rec.mr.state!=='inactive'){toast('Pas de réponse : enregistrement arrêté.');S.rec.mr.stop()}},10*60000)}
+/* ===== Power Dialer : enregistrement des deux voix (micro + BlackHole) et mode Turbo ===== */
+// Le son de l'appel (Continuité iPhone) sort vers un « Périphérique à sorties multiples » = écouteurs + BlackHole 2ch.
+// On mélange le micro (ta voix) et BlackHole (la voix du prospect) dans un seul fichier.
+async function recStream(){
+  const md=navigator.mediaDevices;let mic=await md.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  let devs=[];try{devs=await md.enumerateDevices()}catch(e){}
+  const ins=devs.filter(d=>d.kind==='audioinput'),bhD=ins.find(d=>/blackhole/i.test(d.label));
+  const micLbl=(mic.getAudioTracks()[0]||{}).label||'';
+  if(/blackhole/i.test(micLbl)){const real=ins.find(d=>!/blackhole/i.test(d.label)&&d.deviceId!=='default'&&d.deviceId!=='communications');
+    if(real){mic.getTracks().forEach(t=>t.stop());mic=await md.getUserMedia({audio:{deviceId:{exact:real.deviceId},echoCancellation:true,noiseSuppression:true}})}}
+  S.rec.both=false;S.rec.srcs=[mic];S.rec.ac=null;
+  if(!bhD)return mic;
+  try{
+    const bh=await md.getUserMedia({audio:{deviceId:{exact:bhD.deviceId},echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const ac=new (window.AudioContext||window.webkitAudioContext)(),dst=ac.createMediaStreamDestination();
+    ac.createMediaStreamSource(mic).connect(dst);ac.createMediaStreamSource(bh).connect(dst);
+    S.rec.srcs=[mic,bh];S.rec.ac=ac;S.rec.both=true;return dst.stream}
+  catch(e){return mic}}
+function recRelease(st){try{st.getTracks().forEach(t=>t.stop())}catch(e){}(S.rec.srcs||[]).forEach(x=>{try{x.getTracks().forEach(t=>t.stop())}catch(e){}});S.rec.srcs=[];if(S.rec.ac){try{S.rec.ac.close()}catch(e){}S.rec.ac=null}}
+try{S.turbo=localStorage.getItem('aos-turbo')==='1'}catch(e){S.turbo=false}
+let turboT=null;
+function turboSet(on){S.turbo=!!on;try{localStorage.setItem('aos-turbo',on?'1':'0')}catch(e){}if(!on)turboCancel();toast(on?'⚡ Turbo activé : la fiche suivante s\'appelle toute seule (Espace pour annuler).':'Turbo désactivé.');render()}
+function turboCancel(){clearInterval(turboT);turboT=null;const el=document.getElementById('turbo');if(el)el.remove()}
+function turboArm(){
+  turboCancel();if(!S.turbo||S.tab!=='appels'||!S.call.pid)return;
+  let n=3;const pid=S.call.pid;
+  const el=document.createElement('div');el.id='turbo';
+  el.style.cssText='position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;background:#4d5d2c;color:#fff;border-radius:14px;padding:10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:15px;display:flex;gap:12px;align-items:center';
+  const draw=()=>{const p=byId(pid);el.innerHTML=`<span>⚡ Appel de <b>${esc(p?p.name:'')}</b> dans <b>${n}</b> s</span><button type="button" class="btn sm" data-act="turbo-stop">Annuler (Espace)</button>`};
+  draw();document.body.appendChild(el);
+  turboT=setInterval(()=>{
+    const blocked=!S.turbo||S.tab!=='appels'||S.call.pid!==pid||S.call.panel||(($('#dlg')||{}).open)||document.getElementById('alarm')||document.getElementById('rdvq');
+    if(blocked){turboCancel();return}
+    n--;if(n>0){draw();return}
+    turboCancel();const a=document.querySelector('.callcard a[href^="tel:"]');if(a)a.click()},1000)}
+document.addEventListener('keydown',e=>{if(turboT&&(e.key===' '||e.key==='Escape')){e.preventDefault();e.stopImmediatePropagation();turboCancel();toast('Appel automatique annulé.')}},true);
 async function recStart(){
   if(!WK.on)workSet(true,true,true);
   try{
     S.rec.base=recBaseName(byId(S.call.pid));recDirGet(true);
-    const st=await navigator.mediaDevices.getUserMedia({audio:true});
+    const st=await recStream();
     const mr=new MediaRecorder(st);S.rec.chunks=[];S.rec.mr=mr;
     mr.ondataavailable=e=>{if(e.data.size)S.rec.chunks.push(e.data)};
-    mr.onstop=()=>{clearTimeout(S.rec.timer);clearTimeout(S.rec.askT);recAskHide();S.rec.on=false;if(S.rec.discard){S.rec.discard=false;st.getTracks().forEach(t=>t.stop());S.rec.chunks=[];render();return}S.call.dur=Math.round((Date.now()-S.rec.t0)/1000);st.getTracks().forEach(t=>t.stop());const bl=new Blob(S.rec.chunks,{type:mr.mimeType||'audio/webm'});if(S.rec.base){S.call.audioFile=S.rec.base;saveLocalAudio(bl,S.rec.base)}recSend(bl,'appel.webm');if(S.rec.afterStop){const rr=S.rec.afterStop;S.rec.afterStop=null;callResult(rr)}};
-    S.rec.t0=Date.now();mr.start(1000);S.rec.on=true;clearTimeout(S.rec.timer);S.rec.timer=setTimeout(recAsk,30*60000);S.rec.msg='Dis à ton interlocuteur que l\'appel est enregistré.';render();
+    mr.onstop=()=>{clearTimeout(S.rec.timer);clearTimeout(S.rec.askT);recAskHide();S.rec.on=false;if(S.rec.discard){S.rec.discard=false;recRelease(st);S.rec.chunks=[];render();return}S.call.dur=Math.round((Date.now()-S.rec.t0)/1000);recRelease(st);const bl=new Blob(S.rec.chunks,{type:mr.mimeType||'audio/webm'});if(S.rec.base){S.call.audioFile=S.rec.base;saveLocalAudio(bl,S.rec.base)}recSend(bl,'appel.webm');if(S.rec.afterStop){const rr=S.rec.afterStop;S.rec.afterStop=null;callResult(rr)}};
+    S.rec.t0=Date.now();mr.start(1000);S.rec.on=true;clearTimeout(S.rec.timer);S.rec.timer=setTimeout(recAsk,30*60000);S.rec.msg=(S.rec.both?'🎧 Les deux voix sont enregistrées. ':'⚠️ Seule ta voix est enregistrée (BlackHole non trouvé). ')+'Dis à ton interlocuteur que l\'appel est enregistré.';render();
   }catch(e){S.rec.msg='Micro refusé : autorise-le dans Chrome (cadenas de la barre d\'adresse).';toast(S.rec.msg);render()}
 }
 function saveSnooze(){try{localStorage.setItem('aos_snooze',JSON.stringify(S.snooze))}catch(e){}}
@@ -2967,6 +3004,8 @@ document.addEventListener('click',async e=>{
   if(a==='work-pause'){workSet(false);toast('Pause : le chrono est arrêté.');return}
   if(a==='work-end'){workEnd();return}
   if(a==='rec-start'){recStart();return}
+  if(a==='turbo'){turboSet(!S.turbo);return}
+  if(a==='turbo-stop'){turboCancel();return}
   if(a==='recfolder'){recDirPick();return}
   if(a==='playlocal'){const base=b.dataset.f;try{const dir=await recDirGet(true);if(!dir)throw 0;let f=null;for(const e of ['mp3','webm']){try{f=await (await dir.getFileHandle(base+'.'+e)).getFile();break}catch(_){}}if(!f)throw 0;b.outerHTML='<audio controls autoplay src="'+URL.createObjectURL(f)+'" style="vertical-align:middle;max-width:100%"></audio>'}catch(e){toast('Fichier introuvable dans le dossier choisi : « '+base+' ». Il est sur un autre ordinateur, déplacé, ou le dossier n\'est pas autorisé.')}return}
   if(a==='rec-keep'){recAskHide();clearTimeout(S.rec.askT);clearTimeout(S.rec.timer);S.rec.timer=setTimeout(recAsk,30*60000);return}
@@ -3138,7 +3177,8 @@ document.addEventListener('keydown',e=>{
     else if(k==='a')el=document.querySelector('[data-act="callstep"][data-s="ans"]');
     else if(k==='n'||k==='r')el=document.querySelector('.cres2 [data-r="nr"]');
     else if(k==='m')el=document.querySelector('.cres2 [data-r="bad"]');
-    else if(k==='p')el=document.querySelector('[data-act="callskip"]')}
+    else if(k==='p')el=document.querySelector('[data-act="callskip"]');
+    else if(k==='t'){e.preventDefault();turboSet(!S.turbo);return}}
   if(el){e.preventDefault();el.click()}
 });
 /* ================= « Ça me gêne » : note écrite ou vocale, relue et réglée en fin de journée ================= */
