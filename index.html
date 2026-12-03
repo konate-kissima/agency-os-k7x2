@@ -486,7 +486,7 @@ RDV
 (Tu fixes le créneau avec lui, ensemble, pendant l'appel : il est déjà posé quand il reçoit le SMS.)
 
 6. ENGAGEMENT
-« Parfait, c'est noté. Je vous envoie un SMS avec un lien : une vidéo de moins de 2 minutes, 3 questions pour préparer le meeting, et un bouton pour confirmer et l'ajouter à votre agenda. Vous le faites dès que vous raccrochez ? »
+« Parfait, c'est noté. D'ici notre meeting, je prépare votre diagnostic : votre zone, vos chantiers visés, le volume de demandes réaliste. Je vous envoie un SMS avec un lien : une vidéo de moins de 2 minutes, 3 questions pour préparer le meeting, et un bouton pour confirmer et l'ajouter à votre agenda. Vous le faites dès que vous raccrochez ? »
 
 Un non est normal : remercie, enchaîne le suivant.`}
 };
@@ -665,7 +665,7 @@ function rdvMsg(p,kind){
   if(kind==='conf'){
     if(ty==='tel')return `${hi} Comme convenu, je vous appelle ${w}. ${ptsText(p)}Répondez « OK » pour confirmer ce créneau.`;
     if(ty==='physique')return `${hi} Comme convenu, on se retrouve ${w}${lieu}. ${ptsText(p)}Répondez « OK » pour confirmer.`;
-    return withVideo(p,`${kiss(p)} Votre meeting stratégique est calé ${w}, une heure en visio : ${lien}. ${ptsText(p)}Répondez « OK » pour confirmer.`)}
+    return withVideo(p,`${kiss(p)} Votre meeting stratégique est calé ${w}, une heure en visio : ${lien}. ${ptsText(p)}D'ici là, je prépare votre diagnostic${p.city?' pour '+p.city:''} : votre zone, vos chantiers visés, le volume de demandes réaliste. Répondez « OK » pour confirmer.`)}
   if(ty==='visio'&&kind!=='conf'){const ok=p.rdvOk,k=kind==='r2'?'r1':kind;
     if(k==='r24')return `${kiss(p)} Demain à ${h}, meeting stratégique (une heure) : ${lien}. ${ok?'Votre créneau est confirmé. ':''}${valueLine(p,'r24')}Un imprévu ? Répondez DÉCALER, on prend un autre créneau.`;
     if(k==='r3')return `${kiss(p)} C'est aujourd'hui à ${h}. ${valueLine(p,'r3')}Lien : ${lien}.${ok?'':' Répondez OK pour confirmer votre présence.'}`;

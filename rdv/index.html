@@ -49,11 +49,11 @@ textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
   <div class="vwrap"><video id="vid" controls playsinline preload="metadata"><source src="rdv.mp4" type="video/mp4"><source src="../video/preparation.mp4" type="video/mp4"></video><div class="vname" id="vname"><span id="vn1">Une vidéo pour vous</span><small id="vn2">Meeting stratégique</small></div><div class="vchap" id="vchap"></div></div>
 </div>
 
-<div class="card" id="prep" hidden><div class="step" style="margin-bottom:6px">📝 Ce que j'ai noté pour vous</div><p id="preptxt" style="margin:0"></p></div>
+<div class="card" id="prep"><div class="step" style="margin-bottom:6px">📝 Ce que je prépare pour vous</div><p id="preptxt" style="margin:0">D'ici notre meeting, je prépare votre diagnostic : votre zone, les chantiers que vous visez, et le volume de demandes réaliste.</p></div>
 
 <div class="card">
   <div class="step"><i>2</i>Trois questions <small>2 min · facultatif</small></div>
-  <p class="sm" style="margin:0">Quelques mots suffisent. Je prépare le meeting pour vous, pas pour tout le monde.</p>
+  <p class="sm" style="margin:0">Quelques mots suffisent. Vos réponses alimentent le diagnostic que je prépare pour vous, pas pour tout le monde.</p>
   <label for="q1">Quel est le chantier idéal que vous aimeriez recevoir en plus ?</label>
   <textarea id="q1" placeholder="ex. rénovation complète, salle de bain, pompe à chaleur…"></textarea>
   <label for="q2">Qu'est-ce qui vous a déjà freiné ou déçu quand vous avez cherché des clients ?</label>
@@ -98,7 +98,7 @@ if(d){
     c.textContent='⏳ Dans '+(j?j+' j ':'')+(j||h?h+' h ':'')+(j?'':m+' min');c.hidden=false};
   tick();setInterval(tick,30000);
 }else{$('cal').style.display='none'}
-if(act||obj){var tx=[];if(act)tx.push('Votre activité : '+act+'.');if(obj)tx.push('Votre objectif : '+obj+'.');$('preptxt').textContent=tx.join(' ')+' Je prépare le meeting autour de ça.';$('prep').hidden=false}
+if(act||obj){var tx=[];if(act)tx.push('Votre activité : '+act+'.');if(obj)tx.push('Votre objectif : '+obj+'.');$('preptxt').textContent=tx.join(' ')+' D\'ici notre meeting, je prépare votre diagnostic à partir de ça : votre zone, vos chantiers visés, le volume de demandes réaliste.'}
 $('vn1').textContent=prenom?('Une vidéo pour '+prenom):'Une vidéo pour vous';$('vn2').textContent=(ent?ent+' · ':'')+'Meeting stratégique';
 var vid=$('vid'),vn=$('vname'),vc=$('vchap'),lastC=-1;
 vid.addEventListener('play',function(){setTimeout(function(){vn.style.opacity=0},2500)});
