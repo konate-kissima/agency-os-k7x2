@@ -2082,7 +2082,43 @@ function defiSummary(){
   const rr=ladder('r'),rc=ladder('j'),ra=ladder('n');
   const hch=hi.best?`<span class="dchip" title="Appels sur l'heure en cours contre ta meilleure heure"><span class="dl">Heure</span><b>${hi.cur}</b><small>/${hi.best}</small><i class="dmini"><u class="${hi.cur>hi.best?'up':hi.cur===hi.best?'eq':''}" style="width:${Math.min(100,Math.round(100*hi.cur/Math.max(hi.best,hi.cur,1)))}%"></u></i></span>`:'';
   return `<div class="dsum">${chip('RDV',rr.cur,rr.rec,rdvZone(rr.cur))}${chip('Conv.',rc.cur,rc.rec,convZone(sh))}${chip('Appels',ra.cur,ra.rec)}${hch}<span class="dchip"><span class="dl">🔥 Série</span><b>${sk.n}</b><small>j</small></span></div>`}
+function defiBoard(){
+  try{
+    var t=todayStats(),sh=convShare(t.real,t.conv),sk=rdvStreak(),hi=hourInfo('n'),cpr=callsPerRdv(),hl=hoursLeft(),cl=coachLines();
+    var COL={g:'#8fd16b',o:'#f0a53a',r:'#e5594b'};
+    var tile=function(lab,f,zone){
+      var L=ladder(f),cur=L.cur,rec=L.rec||0;
+      var w=rec>0?Math.min(100,Math.round(100*cur/Math.max(rec,cur,1))):0;
+      var col=COL[zone]||'#e0b24a';
+      var gap=rec-cur;
+      var msg=rec<=0?'Premier record à poser':(gap>0?'Encore <b>'+gap+'</b> pour ton record':(gap===0?'Record égalé 🔥':'Nouveau record 🔥'));
+      var bk=L.bk?' · établi le '+String(L.bk).slice(8,10)+'/'+String(L.bk).slice(5,7):'';
+      return '<div class="dbt" style="border-color:'+col+'"><div class="dbl">'+lab+'</div><div class="dbn" style="color:'+col+'">'+cur+'</div><div class="dbbar"><u style="width:'+w+'%;background:'+col+'"></u></div><div class="dbm">'+msg+'</div><div class="dbs">Record : <b>'+(rec||'—')+'</b>'+bk+'</div></div>';
+    };
+    var rr=ladder('r');
+    var chip=function(lab,val,sub){return '<div class="dbc"><div class="dbcl">'+lab+'</div><div class="dbcv">'+val+'</div><div class="dbcs">'+sub+'</div></div>'};
+    var hrs=hi.best?hi.cur+' <small>/ '+hi.best+'</small>':String(hi.cur);
+    var hsub=hi.best?'Ta meilleure heure : '+hi.best+' appels'+(hi.bh!=null?' (vers '+hi.bh+' h)':''):'Pas encore de référence';
+    var chips=chip('Taux de conversion',pctS(sh),'Vraies conversations sur appels')
+      +chip('Appels par RDV',cpr?cpr:'—','Moyenne : ton coût en appels')
+      +chip('Série de RDV',(sk&&sk.n?sk.n:0)+' <small>jour(s)</small>',sk&&sk.todayIn?'Aujourd’hui compte : '+sk.todayN+' RDV':'Place un RDV pour la tenir')
+      +chip('Cette heure',hrs,hsub)
+      +chip('Temps restant',(hl||0)+' <small>h</small>',hi.proj?'Cap projeté : '+hi.proj+' appels':'Journée en cours');
+    var coach=(cl||[]).map(function(x){return '<div class="dbco">'+x+'</div>'}).join('');
+    return '<div class="dbhero"><div class="dbk">AUJOURD’HUI</div><div class="dbh">'+((cl&&cl[0])||'Go.')+'</div></div>'
+      +'<div class="dbtiles">'+tile('RDV placés','r',rdvZone(rr.cur))+tile('Conversations','j',convZone(sh))+tile('Appels','n','')+'</div>'
+      +'<div class="dbchips">'+chips+'</div>'
+      +(cl&&cl.length>1?'<div class="dbcoach">'+cl.slice(1).map(function(x){return '<div class="dbco">'+x+'</div>'}).join('')+'</div>':'')
+      +'<div class="dbleg">'+rdvTierTxt(rr.cur)+'</div>';
+  }catch(e){return '<p>Stats indisponibles : '+e.message+'</p>'}
+}
 function defiDrawer(){
+  var o=!!S.defiOpen;
+  var css='<style>#defid{position:fixed;top:0;left:0;right:0;bottom:0;background:#0f120a;color:#f4efdc;z-index:902;transform:translateX(100%);transition:transform .28s ease;overflow-y:auto;overflow-x:hidden;padding:18px clamp(14px,3vw,44px) 40px}#defid.on{transform:none}#defid *{box-sizing:border-box;min-width:0}#defid-tab{position:fixed;top:44%;right:0;z-index:899;border:0;border-radius:10px 0 0 10px;background:#b8892b;color:#fff;font-weight:700;padding:12px 10px;cursor:pointer;box-shadow:-3px 3px 12px rgba(0,0,0,.2);writing-mode:vertical-rl}#defid-tab.hid{display:none}.dbtop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.dbtop b{font-family:Playfair Display,Georgia,serif;font-size:20px;color:#e0b24a}.dbx{border:1px solid #e0b24a;background:transparent;color:#e0b24a;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer}.dbhero{background:linear-gradient(135deg,#2a3317,#161b0d);border:1px solid #4b5a2a;border-radius:18px;padding:clamp(16px,3vw,30px);margin-bottom:16px}.dbk{letter-spacing:.2em;font-size:12px;color:#e0b24a;font-weight:800}.dbh{font-family:Playfair Display,Georgia,serif;font-size:clamp(24px,4.4vw,46px);line-height:1.1;margin-top:8px;font-weight:800}.dbtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-bottom:14px}.dbt{background:#181d0f;border:2px solid;border-radius:18px;padding:16px 18px}.dbl{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#cfc8a8;font-weight:700}.dbn{font-size:clamp(64px,11vw,128px);line-height:1;font-weight:900;margin:6px 0 10px;font-variant-numeric:tabular-nums}.dbbar{height:10px;background:#2b3220;border-radius:9px;overflow:hidden}.dbbar u{display:block;height:100%;border-radius:9px}.dbm{margin-top:10px;font-size:15px}.dbs{margin-top:4px;font-size:12.5px;color:#a9a283}.dbchips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-bottom:14px}.dbc{background:#181d0f;border:1px solid #3a4422;border-radius:14px;padding:12px 14px}.dbcl{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#a9a283;font-weight:700}.dbcv{font-size:clamp(26px,4vw,38px);font-weight:800;color:#f4efdc;margin:4px 0}.dbcv small{font-size:15px;color:#a9a283;font-weight:600}.dbcs{font-size:12.5px;color:#cfc8a8}.dbcoach{display:grid;gap:8px;margin-bottom:12px}.dbco{background:#1d2412;border-left:4px solid #e0b24a;border-radius:10px;padding:10px 14px;font-size:14.5px}.dbleg{font-size:12.5px;color:#a9a283;text-align:center}</style>';
+  var body=defiBoard();
+  return css+'<button id="defid-tab" class="'+(o?'hid':'')+'" data-act="defi-toggle" title="Ouvrir mes stats du jour">📊 Mes stats</button><aside id="defid" class="'+(o?'on':'')+'"><div class="dbtop"><b>📊 Mes stats du jour</b><button class="dbx" data-act="defi-toggle">Fermer ✕</button></div>'+body+'</aside>';
+}
+function defiDrawerOld(){
   const o=!!S.defiOpen;
   return `<style>#defid{position:fixed;top:0;right:0;height:100vh;width:min(460px,94vw);background:var(--surface,#fff);box-shadow:-8px 0 30px rgba(0,0,0,.18);z-index:902;transform:translateX(100%);transition:transform .28s ease;overflow-y:auto;padding:14px}#defid.on{transform:none}#defid-tab{position:fixed;top:44%;right:0;z-index:899;border:0;border-radius:10px 0 0 10px;background:#b8892b;color:#fff;font-weight:700;padding:12px 10px;cursor:pointer;box-shadow:-3px 3px 12px rgba(0,0,0,.2);writing-mode:vertical-rl}#defid-tab.hid{display:none}</style><button id="defid-tab" class="${o?'hid':''}" data-act="defi-toggle" title="Ouvrir mes stats du jour">📊 Mes stats</button><aside id="defid" class="${o?'on':''}"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b>📊 Mes stats du jour</b><button class="btn sm" data-act="defi-toggle">Fermer ✕</button></div>${defiHTML()}</aside>`;
 }
@@ -2486,7 +2522,7 @@ function aideTabsHTML(){
   const G={
   appels:P('appels',"c'est ton poste de travail : tu appelles les fiches une par une, et tout est enregistré (résultat, note, objection, rappel).",
    W('📞 Appels',`<div class="wfa">${B('RDV passé à qualifier','warn')}${B('Mails à envoyer ce soir','warn')} <span class="wfr">▾ Réduire les alertes (2)</span></div><div class="wfc"><b>Dupont Chauffage</b> · 78 · 0612 34 56 78 ${B('✎ n°')}<div class="sm muted">Script de l'angle · note · historique daté</div></div><div>${B('✅ Répondu','pri')} ${B('📵 Pas répondu')} ${B('Répondeur')} ${B('Mauvais n°')}</div><div>${B('RDV visio','pri')} ${B('RDV tél','pri')} ${B('RDV physique','pri')} ${B('À rappeler')} ${B('Sans suite')} ${B('Pas intéressé')}</div>`),
-   ["En haut, les <b>alertes</b> (RDV passé à qualifier, mails du soir, rappels, confirmations). Réduis-les avec <b>▾ Réduire les alertes</b> pour avoir la fiche entière à l'écran.","Sous le nom de l'entreprise : <b>année de création, métier, taille et dirigeant</b>. Tes chiffres du jour sont dans le volet <b>📊 Mes stats</b> à droite (fermé par défaut, ouvre-le d'un clic, ferme-le avec ✕).","Lis la fiche : nom, ville, note (score), historique daté, script de l'angle choisi. Le bouton ✎ à côté du téléphone permet de <b>corriger, ajouter ou annoter un numéro</b>.","Clique sur le numéro pour appeler. Si quelqu'un décroche, clique <b>✅ Répondu</b> : l'enregistrement démarre.","Choisis le résultat directement (touches du clavier : 1 à 8). Pour « Pas intéressé », clique l'objection, un clic enregistre tout.","La fiche suivante s'ouvre toute seule. Résumé et transcription arrivent plus tard, datés."],
+   ["En haut, les <b>alertes</b> (RDV passé à qualifier, mails du soir, rappels, confirmations). Réduis-les avec <b>▾ Réduire les alertes</b> pour avoir la fiche entière à l'écran.","Sous le nom de l'entreprise : <b>année de création, métier, taille et dirigeant</b>. Un clic sur l'onglet <b>📊 Mes stats</b> (à droite) ouvre ton tableau de bord plein écran : RDV, conversations, appels, records, rythme. ✕ pour fermer.","Lis la fiche : nom, ville, note (score), historique daté, script de l'angle choisi. Le bouton ✎ à côté du téléphone permet de <b>corriger, ajouter ou annoter un numéro</b>.","Clique sur le numéro pour appeler. Si quelqu'un décroche, clique <b>✅ Répondu</b> : l'enregistrement démarre.","Choisis le résultat directement (touches du clavier : 1 à 8). Pour « Pas intéressé », clique l'objection, un clic enregistre tout.","La fiche suivante s'ouvre toute seule. Résumé et transcription arrivent plus tard, datés."],
    "Détail de chaque bouton et des raccourcis : section « Après l'appel » plus bas."),
   auj:P('auj',"c'est ton cockpit du matin : où tu en es, ce qui est prévu, et un seul gros bouton pour lancer les appels.",
    W("🔥 Aujourd'hui",`<div class="wfc"><b>🎯 Objectif d'ici le 31 déc.</b><div class="wfbar"><i style="width:35%"></i></div><span class="sm muted">encaissé / objectif</span></div><div class="wfc"><b>Checklist du jour</b><div class="sm">☑ Appels du matin &nbsp; ☐ Mails du soir &nbsp; ☐ Suivi RDV</div></div><div style="text-align:center">${B('📞 Lancer les appels','pri')}</div><div class="wfc"><b>Au programme aujourd'hui</b><div class="sm muted">RDV, rappels à heure fixe, rappels du jour (Appeler / Fiche)</div></div>`),
