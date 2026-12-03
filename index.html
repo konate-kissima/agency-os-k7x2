@@ -1067,7 +1067,7 @@ function appelsHTML(){
   const kp=`<span class="pill" title="Décroché = une personne qui a répondu (même si elle raccroche). Objectif non négociable : ${gc[0]} par jour."><i class="zdot" style="background:${ZONE_C[zc]}"></i><b>${st.conv}</b> / ${gc[0]} décrochés</span><span class="pill" title="Vraie conversation = il a décroché et vous avez réellement échangé (hors raccroché au nez). Vert à partir de 60 % des décrochés, orange à partir de 40 %.">${zdot(convZone(convShare(st.real,st.conv)))}<b>${st.real}</b> vraies conversations${st.conv?' ('+pctS(st.real/st.conv)+')':''}</span><span class="pill" title="RDV placés (visio ou physique). Rouge : 0 · orange : 1 · vert : 2 à 4 · 5 et plus : le top. Minimum : ${MIN_RDV}.">${zdot(rdvZone(st.r))}<b>${st.r}</b> RDV${st.r>=TOP_RDV?' 🔥':''}</span><span class="pill muted"><b>${st.n}</b> appels passés</span><span class="pill"><b>${Q.length}</b> à appeler</span>${(n=>n?`<span class="pill muted" title="Appelées 2 fois sans réponse : elles reviennent dans ${REST_DAYS} jours, pour que tu appelles surtout des nouvelles fiches.">😴 ${n} au repos</span>`:'')(S.prospects.filter(p=>!p.optout&&hasPhone(p.phone)&&resting(p)).length)}<button class="btn sm${S.call.showRap?' primary':''}" data-act="rapl-toggle">À rappeler (${rapList().length})</button>`+trayBtns();
   const MOBO=[['all','Toutes (mobiles d\'abord)'],['mobile','Mobiles (06/07)'],['fixe','Fixes']];
   const filt=`<select data-act="mobsel" aria-label="Type de ligne" class="sm">${MOBO.map(([v,l])=>`<option value="${v}"${S.call.mob===v?' selected':''}>${l}</option>`).join('')}</select>`;
-  const bar=defiHTML()+callSearchHTML(kp+filt);
+  const bar=defiDrawer()+callSearchHTML(kp+filt);
   const above=presDrawer()+rdvCard()+wrapAlerts(dueBanner(1)+staleRdvBanner()+mailCard()+mailWaitCard()+absCard()+nrCard())+(S.lastRes?`<div class="lastres">Dernier appel : ${S.lastRes}</div>`:'');
   if(!cur)return above+bar+trayPanels()+rapPanelHTML()+`<div class="card"><b>Plus personne à appeler pour l'instant.</b><div class="muted sm">Importe une liste (onglet Données) ou attends les rappels programmés.</div></div>`;
   const hist=callsOf(cur.id).slice(-4).reverse();
@@ -2081,6 +2081,10 @@ function defiSummary(){
   const rr=ladder('r'),rc=ladder('j'),ra=ladder('n');
   const hch=hi.best?`<span class="dchip" title="Appels sur l'heure en cours contre ta meilleure heure"><span class="dl">Heure</span><b>${hi.cur}</b><small>/${hi.best}</small><i class="dmini"><u class="${hi.cur>hi.best?'up':hi.cur===hi.best?'eq':''}" style="width:${Math.min(100,Math.round(100*hi.cur/Math.max(hi.best,hi.cur,1)))}%"></u></i></span>`:'';
   return `<div class="dsum">${chip('RDV',rr.cur,rr.rec,rdvZone(rr.cur))}${chip('Conv.',rc.cur,rc.rec,convZone(sh))}${chip('Appels',ra.cur,ra.rec)}${hch}<span class="dchip"><span class="dl">🔥 Série</span><b>${sk.n}</b><small>j</small></span></div>`}
+function defiDrawer(){
+  const o=!!S.defiOpen;
+  return `<style>#defid{position:fixed;top:0;right:0;height:100vh;width:min(460px,94vw);background:var(--surface,#fff);box-shadow:-8px 0 30px rgba(0,0,0,.18);z-index:902;transform:translateX(100%);transition:transform .28s ease;overflow-y:auto;padding:14px}#defid.on{transform:none}#defid-tab{position:fixed;top:44%;right:0;z-index:899;border:0;border-radius:10px 0 0 10px;background:#b8892b;color:#fff;font-weight:700;padding:12px 10px;cursor:pointer;box-shadow:-3px 3px 12px rgba(0,0,0,.2);writing-mode:vertical-rl}#defid-tab.hid{display:none}</style><button id="defid-tab" class="${o?'hid':''}" data-act="defi-toggle" title="Ouvrir mes stats du jour">📊 Mes stats</button><aside id="defid" class="${o?'on':''}"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b>📊 Mes stats du jour</b><button class="btn sm" data-act="defi-toggle">Fermer ✕</button></div>${defiHTML()}</aside>`;
+}
 function defiHTML(){
   const st=todayStats(),sh=convShare(st.real,st.conv);
   const cl=coachLines();
@@ -3060,7 +3064,8 @@ document.addEventListener('click',async e=>{
   if(a==='playlocal'){const base=b.dataset.f;try{const dir=await recDirGet(true);if(!dir)throw 0;let f=null;for(const e of ['mp3','webm']){try{f=await (await dir.getFileHandle(base+'.'+e)).getFile();break}catch(_){}}if(!f)throw 0;b.outerHTML='<audio controls autoplay src="'+URL.createObjectURL(f)+'" style="vertical-align:middle;max-width:100%"></audio>'}catch(e){toast('Fichier introuvable dans le dossier choisi : « '+base+' ». Il est sur un autre ordinateur, déplacé, ou le dossier n\'est pas autorisé.')}return}
   if(a==='rec-keep'){recAskHide();clearTimeout(S.rec.askT);clearTimeout(S.rec.timer);S.rec.timer=setTimeout(recAsk,30*60000);return}
   if(a==='rec-end'){recAskHide();clearTimeout(S.rec.askT);if(S.rec.mr&&S.rec.mr.state!=='inactive')S.rec.mr.stop();return}
-  if(a==='todo-toggle'){S.todoOpen=!S.todoOpen;rhythmRender();return}
+  if(a==='defi-toggle'){S.defiOpen=!S.defiOpen;const dd=document.getElementById('defid'),dt=document.getElementById('defid-tab');if(dd)dd.classList.toggle('on',S.defiOpen);if(dt)dt.classList.toggle('hid',S.defiOpen);return}
+   if(a==='todo-toggle'){S.todoOpen=!S.todoOpen;rhythmRender();return}
   if(a==='todo-due'){S.todoDue=b.dataset.d==='0'?'':b.dataset.d;rhythmRender();return}
   if(a==='todo-add'){const i=document.getElementById('todo-new');const v=i?i.value:'';if(i)i.value='';await todoAdd(v);return}
   if(a==='todo-sug'){const x=todoSuggest()[+b.dataset.i];if(x)await todoAdd(x.text,{pid:x.pid,src:x.src,due:today()});return}
