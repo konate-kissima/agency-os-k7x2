@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Préparer notre rendez-vous</title>
+<title>Votre meeting stratégique</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#2f3a14">
 <style>
@@ -10,6 +10,7 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:560px;margin:0 auto;padding:0 14px 40px}
 header{background:linear-gradient(160deg,var(--kd),var(--k));color:#fff;padding:26px 18px 22px;border-radius:0 0 22px 22px;margin:0 -14px 16px}
+header .tag{display:inline-block;margin:0 0 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#2a2000;background:var(--g);border-radius:999px;padding:4px 10px}
 header .hi{font-size:26px;font-weight:800;margin:0 0 6px}
 header .when{font-size:17px;margin:0;color:#f3e3a3;font-weight:600}
 header .cd{display:inline-block;margin-top:12px;background:rgba(255,255,255,.14);border:1px solid rgba(243,227,163,.5);border-radius:999px;padding:6px 12px;font-size:14px}
@@ -17,7 +18,7 @@ header .cd{display:inline-block;margin-top:12px;background:rgba(255,255,255,.14)
 .step{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-weight:800;font-size:17px}
 .step i{flex:0 0 28px;height:28px;border-radius:50%;background:var(--k);color:#f3e3a3;font-style:normal;display:grid;place-items:center;font-size:14px}
 .step small{font-weight:500;color:var(--mut);font-size:13px;margin-left:auto}
-video{width:100%;border-radius:12px;background:#000;max-height:70vh}
+video{display:block;width:100%;border-radius:12px;background:#000;max-height:70vh}
 label{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
 textarea{width:100%;border:1px solid #cfc8a8;border-radius:10px;padding:10px;font:inherit;font-size:16px;background:#fff;min-height:64px;resize:vertical}
 textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
@@ -28,14 +29,16 @@ textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
 .btn.meet{background:#fff;color:var(--kd);border:2px solid var(--g);margin:0 0 14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .two .btn{font-size:15px;padding:13px 8px}
+.vwrap{position:relative;border-radius:12px;overflow:hidden}.vname{position:absolute;left:0;right:0;top:0;padding:14px;background:linear-gradient(#000c,#0000);color:#fff;font-weight:800;font-size:18px;pointer-events:none;transition:opacity .6s}.vname small{display:block;font-weight:500;color:#f3e3a3;font-size:13px}.vchap{position:absolute;left:10px;bottom:56px;background:rgba(47,58,20,.88);color:#f3e3a3;border:1px solid var(--g);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .4s}.vchap.on{opacity:1}
 .sm{font-size:13px;color:var(--mut)}
 .alt{display:block;text-align:center;margin-top:14px;color:var(--mut);font-size:14px}
 .alt a{color:var(--kd)}
 .done{display:none;background:#e9efd2;border:1px solid var(--k);border-radius:12px;padding:12px;margin-top:10px;font-weight:600}
 </style></head><body><div class="wrap">
 <header>
+  <span class="tag">Meeting stratégique</span>
   <p class="hi" id="hi">Bonjour</p>
-  <p class="when" id="when">Préparons notre rendez-vous</p>
+  <p class="when" id="when">Préparons notre meeting</p>
   <span class="cd" id="cd" hidden></span>
 </header>
 
@@ -43,17 +46,19 @@ textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
 
 <div class="card">
   <div class="step"><i>1</i>Ma vidéo <small>2 min</small></div>
-  <video controls playsinline preload="metadata"><source src="rdv.mp4" type="video/mp4"><source src="../video/preparation.mp4" type="video/mp4"></video>
+  <div class="vwrap"><video id="vid" controls playsinline preload="metadata"><source src="rdv.mp4" type="video/mp4"><source src="../video/preparation.mp4" type="video/mp4"></video><div class="vname" id="vname"><span id="vn1">Une vidéo pour vous</span><small id="vn2">Meeting stratégique</small></div><div class="vchap" id="vchap"></div></div>
 </div>
+
+<div class="card" id="prep" hidden><div class="step" style="margin-bottom:6px">📝 Ce que j'ai noté pour vous</div><p id="preptxt" style="margin:0"></p></div>
 
 <div class="card">
   <div class="step"><i>2</i>Trois questions <small>2 min · facultatif</small></div>
-  <p class="sm" style="margin:0">Quelques mots suffisent. Ça me permet de préparer notre échange pour vous, pas pour tout le monde.</p>
+  <p class="sm" style="margin:0">Quelques mots suffisent. Je prépare le meeting pour vous, pas pour tout le monde.</p>
   <label for="q1">Quel est le chantier idéal que vous aimeriez recevoir en plus ?</label>
   <textarea id="q1" placeholder="ex. rénovation complète, salle de bain, pompe à chaleur…"></textarea>
   <label for="q2">Qu'est-ce qui vous a déjà freiné ou déçu quand vous avez cherché des clients ?</label>
   <textarea id="q2" placeholder="ex. des demandes qui ne répondent pas, des devis pour rien…"></textarea>
-  <label for="q3">Qu'attendez-vous concrètement de notre rendez-vous ?</label>
+  <label for="q3">Qu'attendez-vous concrètement de notre meeting ?</label>
   <textarea id="q3" placeholder="ex. voir si c'est faisable dans ma zone"></textarea>
 </div>
 
@@ -75,7 +80,9 @@ textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
 var PHONE='+33743772956';
 var q=new URLSearchParams(location.search);
 var get=function(k){return (q.get(k)||'').trim().slice(0,160)};
-var prenom=get('p'),ent=get('e'),ville=get('v'),dRaw=get('d'),lien=get('l');
+var prenom=get('p'),ent=get('e'),ville=get('v'),dRaw=get('d'),lien=get('l'),act=get('a'),obj=get('o');
+// Chapitres de la vidéo [seconde, texte] : à ajuster une fois la vidéo tournée
+var CHAPTERS=[[0,'Ce que ce n\'est pas'],[30,'Ce que je fais'],[60,'Le meeting stratégique'],[85,'3 objections'],[110,'À faire maintenant']];
 var $=function(i){return document.getElementById(i)};
 document.getElementById('hi').textContent=prenom?('Bonjour '+prenom):'Bonjour';
 var d=null;
@@ -84,13 +91,19 @@ var pad=function(n){return String(n).padStart(2,'0')};
 var whenTxt='';
 if(d){
   whenTxt=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' à '+pad(d.getHours())+'h'+pad(d.getMinutes());
-  $('when').textContent='Notre rendez-vous : '+whenTxt+(ville?' · '+ville:'');
+  $('when').textContent='Votre meeting stratégique : '+whenTxt+(ville?' · '+ville:'');
   var tick=function(){var s=Math.round((d-new Date())/60000);var c=$('cd');
     if(s<=0){c.hidden=true;return}
     var j=Math.floor(s/1440),h=Math.floor((s%1440)/60),m=s%60;
     c.textContent='⏳ Dans '+(j?j+' j ':'')+(j||h?h+' h ':'')+(j?'':m+' min');c.hidden=false};
   tick();setInterval(tick,30000);
 }else{$('cal').style.display='none'}
+if(act||obj){var tx=[];if(act)tx.push('Votre activité : '+act+'.');if(obj)tx.push('Votre objectif : '+obj+'.');$('preptxt').textContent=tx.join(' ')+' Je prépare le meeting autour de ça.';$('prep').hidden=false}
+$('vn1').textContent=prenom?('Une vidéo pour '+prenom):'Une vidéo pour vous';$('vn2').textContent=(ent?ent+' · ':'')+'Meeting stratégique';
+var vid=$('vid'),vn=$('vname'),vc=$('vchap'),lastC=-1;
+vid.addEventListener('play',function(){setTimeout(function(){vn.style.opacity=0},2500)});
+vid.addEventListener('timeupdate',function(){var t=vid.currentTime,i=-1;CHAPTERS.forEach(function(c,k){if(t>=c[0])i=k});
+  if(i!==lastC){lastC=i;if(i>=0&&vid.duration>=CHAPTERS[CHAPTERS.length-1][0]){vc.textContent=CHAPTERS[i][1];vc.classList.add('on');setTimeout(function(){vc.classList.remove('on')},3500)}}});
 if(/^https:\/\/[^\s]+$/.test(lien)){var m=$('meet');m.href=lien;m.hidden=false}
 function body(extra){var qs=[['Chantier idéal',$('q1').value],['Ce qui m\'a freiné',$('q2').value],['Mon attente',$('q3').value]].filter(function(x){return x[1].trim()});
   var b='Bonjour Kissima, c\'est '+(prenom||'moi')+(ent?' de '+ent:'')+'. '+extra;
@@ -98,16 +111,16 @@ function body(extra){var qs=[['Chantier idéal',$('q1').value],['Ce qui m\'a fre
   return b}
 function sms(text){return 'sms:'+PHONE+'?&body='+encodeURIComponent(text)}
 $('ok').addEventListener('click',function(){
-  location.href=sms(body(whenTxt?'Je confirme notre rendez-vous '+whenTxt+'.':'Je confirme ma présence au rendez-vous.'));
+  location.href=sms(body(whenTxt?'Je confirme notre meeting stratégique '+whenTxt+'.':'Je confirme ma présence au meeting stratégique.'));
   $('done').style.display='block';
 });
 $('movel').addEventListener('click',function(e){e.preventDefault();
-  location.href=sms('Bonjour Kissima, c\'est '+(prenom||'moi')+(ent?' de '+ent:'')+'. Un imprévu : pourrions-nous décaler'+(whenTxt?' notre rendez-vous du '+whenTxt:' notre rendez-vous')+' ? Je suis plutôt disponible : ')});
+  location.href=sms('Bonjour Kissima, c\'est '+(prenom||'moi')+(ent?' de '+ent:'')+'. Un imprévu : pourrions-nous décaler'+(whenTxt?' notre meeting stratégique du '+whenTxt:' notre meeting stratégique')+' ? Je suis plutôt disponible : ')});
 if(d){
   var end=new Date(d.getTime()+30*60000),u=function(x){return x.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')};
-  var title='Rendez-vous avec Kissima',det='Visio d\'environ 20 minutes.'+(lien?' Lien : '+lien:'');
+  var title='Meeting stratégique avec Kissima',det='Meeting stratégique en visio, environ 20 minutes.'+(lien?' Lien : '+lien:'');
   $('gcal').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+u(d)+'/'+u(end)+'&details='+encodeURIComponent(det)+(lien?'&location='+encodeURIComponent(lien):'');
-  var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RDV//FR','BEGIN:VEVENT','UID:'+u(d)+'@rdv','DTSTAMP:'+u(new Date()),'DTSTART:'+u(d),'DTEND:'+u(end),'SUMMARY:'+title,'DESCRIPTION:'+det.replace(/\n/g,'\\n'),lien?'LOCATION:'+lien:'','BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY','DESCRIPTION:Rendez-vous dans 1 heure','END:VALARM','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');
+  var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RDV//FR','BEGIN:VEVENT','UID:'+u(d)+'@rdv','DTSTAMP:'+u(new Date()),'DTSTART:'+u(d),'DTEND:'+u(end),'SUMMARY:'+title,'DESCRIPTION:'+det.replace(/\n/g,'\\n'),lien?'LOCATION:'+lien:'','BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY','DESCRIPTION:Meeting stratégique dans 1 heure','END:VALARM','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');
   $('ics').href='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);
 }
 })();
