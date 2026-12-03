@@ -102,7 +102,7 @@ var q=new URLSearchParams(location.search);
 var get=function(k){return (q.get(k)||'').trim().slice(0,160)};
 var prenom=get('p'),ent=get('e'),ville=get('v'),dRaw=get('d'),lien=get('l'),act=get('a'),obj=get('o');
 // Chapitres de la vidéo [seconde, texte] : à ajuster une fois la vidéo tournée
-var CHAPTERS=[[0,'Pourquoi cette vidéo'],[21,'Ce que je fais'],[39,'Votre offre'],[63,'Votre diagnostic'],[73,'Le meeting'],[99,'Pendant les 45 minutes'],[111,'Confirmez votre créneau']];
+var CHAPTERS=[[0,'Pourquoi cette vidéo'],[13,'Ce que je fais'],[31,'Votre offre'],[53,'Votre diagnostic'],[63,'Le meeting'],[89,'Pendant les 45 minutes'],[101,'Confirmez votre créneau']];
 var $=function(i){return document.getElementById(i)};
 document.getElementById('hi').textContent=prenom?('Bonjour '+prenom):'Bonjour';
 var d=null;
