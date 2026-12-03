@@ -34,6 +34,7 @@ textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
 .alt{display:block;text-align:center;margin-top:14px;color:var(--mut);font-size:14px}
 .alt a{color:var(--kd)}
 .done{display:none;background:#e9efd2;border:1px solid var(--k);border-radius:12px;padding:12px;margin-top:10px;font-weight:600}
+.fr{margin:0;padding:0;list-style:none;counter-reset:f}.fr li{counter-increment:f;display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;font-size:16px;line-height:1.35}.fr li:before{content:counter(f);flex:0 0 26px;height:26px;border-radius:50%;background:var(--g);color:#2a2000;font-weight:800;display:grid;place-items:center;font-size:14px}.gain{background:#e9efd2;border:1px solid var(--k);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:700}details{border-top:1px solid #e3dcc2;padding:10px 0}details:first-of-type{border-top:0}summary{cursor:pointer;font-weight:700;font-size:16px;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:'+';float:right;color:var(--k);font-size:20px;line-height:1}details[open] summary:after{content:'–'}details p{margin:8px 0 0;font-size:15px;line-height:1.4;color:#333}
 </style></head><body><div class="wrap">
 <header>
   <span class="tag">Meeting stratégique</span>
@@ -50,6 +51,23 @@ textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
 </div>
 
 <div class="card" id="prep"><div class="step" style="margin-bottom:6px">📝 Ce que je prépare pour vous</div><p id="preptxt" style="margin:0">D'ici notre meeting, je prépare votre diagnostic : votre zone, les chantiers que vous visez, et le volume de demandes réaliste.</p></div>
+
+<div class="card" id="frame">
+  <div class="step" style="margin-bottom:8px">💶 Ce que vous repartez avec</div>
+  <p class="gain">Un chiffre clair : combien de demandes qualifiées, pour quel budget, et ce que ça peut vous rapporter.</p>
+  <ol class="fr">
+    <li><span><b>Vos chiffres.</b> Ce que vous rapporte un chantier signé.</span></li>
+    <li><span><b>Votre plan.</b> Votre zone, vos chantiers visés, le volume de demandes réaliste.</span></li>
+    <li><span><b>Votre décision.</b> On voit si ça vaut le coup pour vous. Oui ou non, sans pression.</span></li>
+  </ol>
+</div>
+
+<div class="card" id="doutes">
+  <div class="step" style="margin-bottom:4px">🤔 Les doutes que j'entends le plus</div>
+  <details><summary>« J'ai déjà essayé, les leads Meta, c'est nul »</summary><p>Normal si c'étaient des formulaires ouverts à tout le monde. Ici, chaque demande est filtrée : un vrai projet, un budget, votre zone. Et vous les voyez arriver, vous jugez sur pièces.</p></details>
+  <details><summary>« C'est trop cher »</summary><p>La vraie question : combien vous rapporte un chantier signé ? Au meeting, on pose vos chiffres et on calcule combien de demandes il faut pour que ce soit rentable. Si ça ne l'est pas pour vous, je vous le dis.</p></details>
+  <details><summary>« Je ne sais pas si ça marchera chez moi »</summary><p>C'est exactement ce que je regarde dans votre diagnostic : votre zone, votre type de chantier, le volume réaliste.</p></details>
+</div>
 
 <div class="card">
   <div class="step"><i>2</i>Trois questions <small>2 min · facultatif</small></div>
