@@ -482,7 +482,7 @@ RDV
 (Ni prix, ni garantie, ni exclusivité au téléphone : tout ça est pour le RDV. Ne dis jamais « je vous amène des chantiers ».)
 
 5. LE RENDEZ-VOUS (sous 48 h, deux choix)
-« On bloque une heure en visio pour votre meeting stratégique. Plutôt {jour} à 14h ou après-demain à 10h ? »
+« On bloque 45 minutes en visio pour votre meeting stratégique. Plutôt {jour} à 14h ou après-demain à 10h ? »
 (Tu fixes le créneau avec lui, ensemble, pendant l'appel : il est déjà posé quand il reçoit le SMS.)
 
 6. ENGAGEMENT
@@ -648,8 +648,8 @@ function rdvMail(p,kind){
     const su=`${noun==='visio'?'Votre meeting stratégique':'Notre '+noun} du ${jourL} à ${h}`,ai=rdvAiText(p);
     if(ai)return{su,body:withVideo(p,ai)};
     if(p.rdvMoved)return{su:`Notre ${noun} déplacé au ${jourL} à ${h}`,body:withVideo(p,`${hello}\n\nJ'ai déplacé notre ${noun} pour m'adapter à votre emploi du temps, et j'ai bloqué ce nouveau créneau rien que pour vous : ${jourL} à ${h}.\n${where}`).concat(`\n\nJ'espère que vous pourrez être là. Répondez simplement « OK » pour confirmer.\n\nÀ très vite,\n${sign}`)};
-    return{su,body:withVideo(p,`${hello}\n\nJ'ai apprécié notre échange. Je vous confirme notre ${noun==='visio'?'meeting stratégique (une heure)':noun} ${jourL} à ${h}.\n${pts?pts+'\n':''}${where}`).concat(`\n\nSi le planning change, répondez simplement à ce mail : on décale sans souci.\n\nÀ très vite,\n${sign}`)}}
-  if(kind==='r24')return{su:`À demain${fn?' '+fn:''} !`,body:`${hello}\n\nNotre ${noun==='visio'?'meeting stratégique':noun} est demain à ${h}${noun==='visio'?' (une heure)':''}. ${where}\n${pts?pts+'\n':''}${ty==='visio'?valueLine(p,'r24')+'\n':''}\nVenez comme vous êtes, avec vos questions : on y verra clair ensemble. Si vous avez un empêchement, dites-le-moi simplement, on décale.\n\nÀ demain !\n${sign}`};
+    return{su,body:withVideo(p,`${hello}\n\nJ'ai apprécié notre échange. Je vous confirme notre ${noun==='visio'?'meeting stratégique (45 minutes)':noun} ${jourL} à ${h}.\n${pts?pts+'\n':''}${where}`).concat(`\n\nSi le planning change, répondez simplement à ce mail : on décale sans souci.\n\nÀ très vite,\n${sign}`)}}
+  if(kind==='r24')return{su:`À demain${fn?' '+fn:''} !`,body:`${hello}\n\nNotre ${noun==='visio'?'meeting stratégique':noun} est demain à ${h}${noun==='visio'?' (45 minutes)':''}. ${where}\n${pts?pts+'\n':''}${ty==='visio'?valueLine(p,'r24')+'\n':''}\nVenez comme vous êtes, avec vos questions : on y verra clair ensemble. Si vous avez un empêchement, dites-le-moi simplement, on décale.\n\nÀ demain !\n${sign}`};
   if(kind==='r3')return{su:`Tout à l'heure à ${h}`,body:`${hello}\n\nNotre ${noun==='visio'?'meeting stratégique':noun} est aujourd'hui à ${h}. ${where}\n\n${ty==='visio'?valueLine(p,'r3')+'\n\n':''}À très vite !\n${sign}`};
   return{su:"C'est bientôt !",body:`${hello}\n\nNotre ${noun==='visio'?'meeting stratégique':noun} est dans une heure, à ${h}. ${where}\n\n${ty==='visio'?valueLine(p,'r1')+'\n\n':''}Si vous êtes en chantier, pas de souci : prévenez-moi d'un mot.\n\nÀ tout de suite,\n${sign}`}}
 function rdvMsg(p,kind){
@@ -665,9 +665,9 @@ function rdvMsg(p,kind){
   if(kind==='conf'){
     if(ty==='tel')return `${hi} Comme convenu, je vous appelle ${w}. ${ptsText(p)}Répondez « OK » pour confirmer ce créneau.`;
     if(ty==='physique')return `${hi} Comme convenu, on se retrouve ${w}${lieu}. ${ptsText(p)}Répondez « OK » pour confirmer.`;
-    return withVideo(p,`${kiss(p)} Votre meeting stratégique est calé ${w}, une heure en visio : ${lien}. ${ptsText(p)}D'ici là, je prépare votre diagnostic${p.city?' pour '+p.city:''} : votre zone, vos chantiers visés, le volume de demandes réaliste. Répondez « OK » pour confirmer.`)}
+    return withVideo(p,`${kiss(p)} Votre meeting stratégique est calé ${w}, 45 minutes en visio : ${lien}. ${ptsText(p)}D'ici là, je prépare votre diagnostic${p.city?' pour '+p.city:''} : votre zone, vos chantiers visés, le volume de demandes réaliste. Répondez « OK » pour confirmer.`)}
   if(ty==='visio'&&kind!=='conf'){const ok=p.rdvOk,k=kind==='r2'?'r1':kind;
-    if(k==='r24')return `${kiss(p)} Demain à ${h}, meeting stratégique (une heure) : ${lien}. ${ok?'Votre créneau est confirmé. ':''}${valueLine(p,'r24')}Un imprévu ? Répondez DÉCALER, on prend un autre créneau.`;
+    if(k==='r24')return `${kiss(p)} Demain à ${h}, meeting stratégique (45 minutes) : ${lien}. ${ok?'Votre créneau est confirmé. ':''}${valueLine(p,'r24')}Un imprévu ? Répondez DÉCALER, on prend un autre créneau.`;
     if(k==='r3')return `${kiss(p)} C'est aujourd'hui à ${h}. ${valueLine(p,'r3')}Lien : ${lien}.${ok?'':' Répondez OK pour confirmer votre présence.'}`;
     return `${kiss(p)} Dans une heure (${h}). Lien : ${lien}. ${valueLine(p,'r1')}Sur chantier ? Répondez DÉCALER.`}
   const jour=kind==='r24'?'demain':'aujourd\'hui',fin=jour==='demain'?'À demain !':'À tout à l\'heure !';
@@ -714,8 +714,8 @@ async function genRdvMsg(pid,tr,ty,rdvAt,place,link){
 const AGENDA_EMAIL='kissima.closing@gmail.com';
 function rdvGcal(p){
   const ty=p.rdvType||'visio';if(!p.rdvAt)return '';
-  const d=new Date(p.rdvAt),dur=ty==='tel'?30:60,e=new Date(d.getTime()+dur*60000),title=ty==='physique'?'Rendez-vous avec ':ty==='tel'?'Appel avec ':'Meeting stratégique avec Kissima · ';
-  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title+p.name)+'&dates='+icsDate(d)+'/'+icsDate(e)+'&ctz=Europe/Paris&details='+encodeURIComponent(ty==='physique'?'Rendez-vous.':'Meeting stratégique en visio, environ une heure.')+(ty==='physique'&&p.rdvPlace?'&location='+encodeURIComponent(p.rdvPlace):'')+(p.email?'&add='+encodeURIComponent(p.email):'')+'&authuser='+encodeURIComponent((settings().agendaEmail||AGENDA_EMAIL))}
+  const d=new Date(p.rdvAt),dur=ty==='tel'?30:45,e=new Date(d.getTime()+dur*60000),title=ty==='physique'?'Rendez-vous avec ':ty==='tel'?'Appel avec ':'Meeting stratégique avec Kissima · ';
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title+p.name)+'&dates='+icsDate(d)+'/'+icsDate(e)+'&ctz=Europe/Paris&details='+encodeURIComponent(ty==='physique'?'Rendez-vous.':'Meeting stratégique en visio, environ 45 minutes.')+(ty==='physique'&&p.rdvPlace?'&location='+encodeURIComponent(p.rdvPlace):'')+(p.email?'&add='+encodeURIComponent(p.email):'')+'&authuser='+encodeURIComponent((settings().agendaEmail||AGENDA_EMAIL))}
 const ty0=p=>p.rdvType||'visio';
 function rdvPendingAll(){const now=new Date();return (S.prospects||[]).filter(x=>x.stage==='rdv'&&x.rdvAt&&!x.rdvConfSent&&!x.optout&&(()=>{const d=new Date(x.rdvAt);return d>now&&d-now<72*36e5})()).sort((a,b)=>String(a.rdvAt).localeCompare(String(b.rdvAt)))}
 function relLabel(rd){const T=today();if(rd===T)return "aujourd'hui";if(rd===addDays(T,1))return 'demain';return new Date(rd+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}
