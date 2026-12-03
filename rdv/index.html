@@ -45,7 +45,7 @@ textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
 <a class="btn meet" id="meet" href="#" hidden>🎥 Ouvrir le lien de la visio</a>
 
 <div class="card">
-  <div class="step"><i>1</i>Ma vidéo <small>2 min</small></div>
+  <div class="step"><i>1</i>Regardez bien cette vidéo <small>2 min</small></div>
   <div class="vwrap"><video id="vid" controls playsinline preload="metadata"><source src="rdv.mp4" type="video/mp4"><source src="../video/preparation.mp4" type="video/mp4"></video><div class="vname" id="vname"><span id="vn1">Une vidéo pour vous</span><small id="vn2">Meeting stratégique</small></div><div class="vchap" id="vchap"></div></div>
 </div>
 
@@ -63,9 +63,9 @@ textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
 </div>
 
 <div class="card">
-  <div class="step"><i>3</i>Je confirme <small>10 secondes</small></div>
-  <button class="btn main" id="ok" type="button">✅ Je confirme ma présence</button>
-  <div class="done" id="done">Merci ! Il ne reste qu'à envoyer le message qui s'est ouvert : c'est comme ça que je saurai que vous êtes là.</div>
+  <div class="step"><i>3</i>Je réserve ma place <small>10 secondes</small></div>
+  <button class="btn main" id="ok" type="button">✅ Je confirme et je réserve ma place</button>
+  <div class="done" id="done">Merci ! Il ne reste qu'à envoyer le message qui s'est ouvert : c'est lui qui réserve votre créneau, que j'ai bloqué pour vous.</div>
   <div class="two" id="cal">
     <a class="btn line" id="gcal" href="#" target="_blank" rel="noopener">📅 Google Agenda</a>
     <a class="btn line" id="ics" href="#" download="rendez-vous.ics">📅 Apple / Outlook</a>
@@ -82,7 +82,7 @@ var q=new URLSearchParams(location.search);
 var get=function(k){return (q.get(k)||'').trim().slice(0,160)};
 var prenom=get('p'),ent=get('e'),ville=get('v'),dRaw=get('d'),lien=get('l'),act=get('a'),obj=get('o');
 // Chapitres de la vidéo [seconde, texte] : à ajuster une fois la vidéo tournée
-var CHAPTERS=[[0,'Ce que ce n\'est pas'],[30,'Ce que je fais'],[60,'Le meeting stratégique'],[85,'3 objections'],[110,'À faire maintenant']];
+var CHAPTERS=[[0,'Merci'],[15,'Ce que ce n\'est pas'],[50,'Ce que je fais'],[65,'Le meeting stratégique'],[80,'3 objections'],[110,'Réservez votre place']];
 var $=function(i){return document.getElementById(i)};
 document.getElementById('hi').textContent=prenom?('Bonjour '+prenom):'Bonjour';
 var d=null;
