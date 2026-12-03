@@ -462,9 +462,34 @@ SI IL EST OCCUPÉ
 « Aucun souci, je vous laisse travailler. Je vous rappelle {jour} à 14h ? » (heure précise, note-la dans la fiche : le pop-up te le rappellera)
 
 RDV
-« Je repasse ou on s'appelle : {jour} à 17h30, ça vous va ? »`}
+« Je repasse ou on s'appelle : {jour} à 17h30, ça vous va ? »`},
+ Q:{name:'Q · Prise de RDV V2.1 (demandes qualifiées)',text:`1. OUVERTURE
+« Bonjour, je m'adresse bien à {contact}, de {nom} ? Oui, c'est Kissima, enchanté. J'espère que vous allez bien. Je vais être honnête, c'est un appel de prospection. Je prends 30 secondes et vous me dites si ça vaut le coup, sinon je vous laisse passer une bonne journée. »
+
+2. LA QUESTION
+« J'aide les artisans du bâtiment à recevoir des demandes qualifiées de clients qui ont un vrai projet, avec un budget conséquent, dans leur zone. Aujourd'hui, vos clients, ils viennent d'où principalement ? »
+(Écoute, ne vends rien. Sa réponse = préqualification 3. Note-la dans le volet 📋.)
+
+3. PRÉQUALIFICATION (4 autres questions, naturelles, une à la fois)
+• Chantier moyen : « Un chantier type chez vous, ça tourne autour de combien ? »
+• Zone : « Vous intervenez sur quel périmètre autour de {ville} ? »
+• Capacité : « Si demain il y avait 3 ou 4 gros chantiers de plus, vous auriez la place de les prendre ? »
+• Décideur : « C'est vous qui décidez de ce genre de choses, ou il y a quelqu'un d'autre avec vous ? »
+(Coche les réponses dans le volet 📋 à droite. Capacité = non ou décideur ≠ lui seul : pas de RDV, remercie.)
+
+4. CE QUE JE FAIS
+« Concrètement, je fais en sorte que vous receviez des demandes de clients qualifiés. Ce que vous en faites ensuite, c'est vous qui décidez. Je ne sais pas encore si c'est faisable pour vous à {ville}, c'est justement ce qu'on regarderait ensemble. »
+(Ni prix, ni garantie, ni exclusivité au téléphone : tout ça est pour le RDV. Ne dis jamais « je vous amène des chantiers ».)
+
+5. LE RENDEZ-VOUS (sous 48 h, deux choix)
+« Le plus simple, c'est qu'on prenne 20 minutes en visio. Plutôt {jour} à 14h ou après-demain à 10h ? »
+
+6. ENGAGEMENT
+« Parfait. Je vous envoie un SMS avec un lien : une courte vidéo de 2 minutes, 3 questions pour préparer le rendez-vous, et un bouton pour confirmer et l'ajouter à votre agenda. Vous le faites dès que vous raccrochez ? »
+
+Un non est normal : remercie, enchaîne le suivant.`}
 };
-const DEF_SETTINGS={mailFrom:'kissima.closing@gmail.com',meetLink:'https://meet.google.com/yaa-rnwr-igk',videoUrl:'https://konate-kissima.github.io/agency-os-k7x2/video/',angle:'P',pilotPrice:3000,normalPrice:4000,budgetDay:30,minMonths:3,recordText:'Cet appel peut être enregistré pour ma formation. Dites-le-moi si vous préférez que non.',scripts:DEF_SCRIPTS};
+const DEF_SETTINGS={mailFrom:'kissima.closing@gmail.com',meetLink:'https://meet.google.com/yaa-rnwr-igk',videoUrl:'https://konate-kissima.github.io/agency-os-k7x2/video/',angle:'Q',pilotPrice:3000,normalPrice:4000,budgetDay:30,minMonths:3,recordText:'Cet appel peut être enregistré pour ma formation. Dites-le-moi si vous préférez que non.',scripts:DEF_SCRIPTS};
 const CHECK=[['contrat','Contrat signé + 1er paiement'],['page','Page Facebook du client prête'],['bm','Accès partenaire au Business Manager / compte pub du client'],['pay','Moyen de paiement du client sur le compte pub'],['form','Formulaire de leads (3 questions de qualification)'],['crea','Créatives (3 variantes) validées par le client'],['alerte','Alerte lead (SMS/WhatsApp au client) + rappel du lead en moins de 5 min'],['launch','Campagne lancée (date = début des 14 jours sans toucher)'],['j14','Revue à J+14'],['cas','Accord écrit pour le cas d\'étude']];
 const OUT_CH=[['dm_insta','DM Instagram'],['dm_fb','DM Facebook'],['dm_lin','DM LinkedIn'],['video','Vidéo personnalisée (Loom, 45 s)'],['email','Email']];
 const OUT_RES=[['sent','Envoyé','primary'],['reply','A répondu',''],['rdv','RDV pris','primary'],['no','Pas intéressé',''],['stop','Ne plus contacter','danger']];
@@ -1005,6 +1030,12 @@ function scriptSteps(txt){
     return `<button type="button" class="sstep" data-act="sstep" data-i="${i}">${esc(title.length>64?title.slice(0,64)+'…':title)}</button>`}).join('');
   return `<div class="sstepnav"><button type="button" class="btn" data-act="sstep" data-i="${si-1}"${si?'':' disabled'}>← Précédent</button><span class="muted sm">${si+1} / ${B.length}</span><button type="button" class="btn primary" data-act="sstep" data-i="${si+1}"${si<B.length-1?'':' disabled'}>Suivant →</button></div>${list}<details class="sm" style="margin-top:8px"><summary class="muted">Voir tout le script</summary><div class="script">${esc(txt)}</div></details>`;
 }
+const PQ_F=[['job','Chantier moyen','ex. 8 000 à 15 000 €','t'],['zone','Zone d\'intervention','ex. 30 km autour de Triel','t'],['src','D\'où viennent ses chantiers','ex. bouche-à-oreille, plateformes','t'],['cap','Place pour 3-4 gros chantiers de plus','','s:oui|peut-être|non'],['dec','Décideur','','s:seul décideur|avec un associé|pas le décideur']];
+function pqDrawer(p){
+  if(!p)return '';
+  const q=p.pq||{},n=PQ_F.filter(f=>q[f[0]]).length,open=!!S.pqOpen;
+  const fld=f=>{const [k,l,ph,ty]=f;return ty==='t'?`<label class="f" for="pq-${k}">${l}</label><input id="pq-${k}" data-pq="${k}" style="width:100%" placeholder="${esc(ph)}" value="${esc(q[k]||'')}">`:`<label class="f" for="pq-${k}">${l}</label><select id="pq-${k}" data-pq="${k}" style="width:100%"><option value="">—</option>${ty.slice(2).split('|').map(o=>`<option${q[k]===o?' selected':''}>${o}</option>`).join('')}</select>`};
+  return `<style>#pqd{position:fixed;top:0;right:0;height:100vh;width:min(380px,92vw);background:var(--surface,#fff);box-shadow:-8px 0 30px rgba(0,0,0,.18);z-index:901;transform:translateX(100%);transition:transform .28s ease;overflow-y:auto;padding:14px}#pqd.on{transform:none}#pqd-tab{position:fixed;top:66%;right:0;z-index:899;border:0;border-radius:10px 0 0 10px;background:#5f6b2e;color:#f3e3a3;font-weight:700;padding:12px 10px;cursor:pointer;box-shadow:-3px 3px 12px rgba(0,0,0,.2);writing-mode:vertical-rl}#pqd-tab.hid{display:none}</style><button type="button" id="pqd-tab" class="${open?'hid':''}" data-act="pq-toggle">📋 Préqualif (${n}/5)</button><aside id="pqd" class="${open?'on':''}"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b>📋 Préqualification · ${esc(p.name)}</b><button type="button" class="btn sm" data-act="pq-toggle">Réduire ✕</button></div><p class="muted sm" style="margin:0 0 6px">Enregistré tout seul dans la fiche. Capacité « non » ou pas le décideur : pas de RDV.</p>${PQ_F.map(fld).join('')}</aside>`}
 function appelsHTML(){
   const Q=callQueue(),st=todayStats(),sc=settings();
   const forced=S.call.open?byId(S.call.open):null;
@@ -1081,7 +1112,7 @@ function appelsHTML(){
    <textarea id="cn" rows="5" class="cnote" style="width:100%" placeholder="Ce que tu as appris : interlocuteur, objection, chantiers…">${esc(S.call.note)}</textarea>
    ${S.call.auto?`<div class="csec" style="margin-top:10px">🤖 Résumé automatique <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">(modifiable)</span></div><textarea id="ca2" rows="6" style="width:100%;background:var(--bg2,#f3f1ea)">${esc(S.call.auto)}</textarea>`:''}
    <div class="sm muted"><b>Information d'enregistrement</b><br>${esc(sc.recordText)}</div></div>`;
-  return above+bar+trayPanels()+rapPanelHTML()+`<div class="callgrid">${left}${right}</div>`;
+  return above+bar+trayPanels()+rapPanelHTML()+`<div class="callgrid">${left}${right}</div>`+pqDrawer(cur);
 }
 
 const HOLD_RES=['rdv','rdvv','rdvp'];
@@ -3021,6 +3052,7 @@ document.addEventListener('click',async e=>{
   if(a==='endq-todo'){rhSet('aos_endq',today());S.todoOpen=true;rhythmRender();return}
   if(a==='endq-ok'){rhSet('aos_endq',today());rhythmRender();return}
   if(a==='mrdone'){const p=byId(b.dataset.id);if(p){const pt={mailReplyDone:new Date().toISOString()};const ok=await guard(async()=>{await DB.update('prospects',p.id,pt)});if(ok){Object.assign(p,pt);toast('Réponse traitée.');render()}}return}
+  if(a==='pq-toggle'){S.pqOpen=!S.pqOpen;const d=$('#pqd'),t=$('#pqd-tab');if(d)d.classList.toggle('on',S.pqOpen);if(t)t.classList.toggle('hid',S.pqOpen);return}
   if(a==='pres-toggle'){S.presOpen=!S.presOpen;const d=$('#presd'),t=$('#presd-tab');if(d)d.classList.toggle('on',S.presOpen);if(t)t.classList.toggle('hid',S.presOpen);return}
   if(a==='callnext'){callNext();return}
   if(a==='showcall'){const p=byId(b.dataset.id),r=b.dataset.r;if(p){const patch={showCallFor:p.rdvAt,showCall:{t:new Date().toISOString(),res:r}};Object.assign(p,patch);DB.update('prospects',p.id,patch).catch(()=>{});logEv(p,'msg','Appel de présence : '+(r==='ok'?'joint, il confirme':r==='nr'?'pas joint (message laissé)':'ignoré'));if(r==='nr'){S.presNr=p.id;S.presNrTxt='';S.presOpen=true}}render();return}
@@ -3128,6 +3160,7 @@ document.addEventListener('change',e=>{
   if(e.target.id==='adsm'){const t=e.target,p=byId(t.dataset.id);if(p){const v=t.value,at=v?new Date().toISOString():'';p.adsMeta=v;p.adsMetaAt=at;DB.update('prospects',p.id,{adsMeta:v,adsMetaAt:at}).then(()=>toast('Vérification enregistrée.')).catch(()=>toast('Enregistrement impossible, réessaie.'));const a=t.parentNode.querySelector('a');if(a)a.textContent=(v==='oui'?'Pub Meta : vue le '+fdate(at):v==='non'?'Pub Meta : aucune vue le '+fdate(at):'Pub Meta potentielle')+' ↗'}return}
   const t=e.target;
   if(t.id==='ci'){S.call.informed=t.checked;return}
+  if(t.dataset&&t.dataset.pq){const p=byId(S.call.pid);if(p){const pq={...(p.pq||{}),[t.dataset.pq]:t.value.trim()};saveP(p.id,{pq});const tb=$('#pqd-tab');if(tb)tb.textContent='📋 Préqualif ('+PQ_F.filter(f=>pq[f[0]]).length+'/5)'}return}
   if(t.id==='recf'){const f=t.files[0];if(f)recImport(f);return}
   if(t.id==='co'){S.call.obj=t.value;return}
   if(t.id==='cang'){S.call.angle=t.value;const keep={note:$('#cn')?$('#cn').value:'',obj:$('#co')?$('#co').value:'—',audio:$('#ca')?$('#ca').value:'',informed:$('#ci')?$('#ci').checked:false};Object.assign(S.call,keep);render()}
