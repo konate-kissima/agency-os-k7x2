@@ -29,7 +29,8 @@ textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
 .btn.meet{background:#fff;color:var(--kd);border:2px solid var(--g);margin:0 0 14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .two .btn{font-size:15px;padding:13px 8px}
-.vwrap{position:relative;border-radius:12px;overflow:hidden}.vname{position:absolute;left:0;right:0;top:0;padding:14px;background:linear-gradient(#000c,#0000);color:#fff;font-weight:800;font-size:18px;pointer-events:none;transition:opacity .6s}.vname small{display:block;font-weight:500;color:#f3e3a3;font-size:13px}.vchap{position:absolute;left:10px;bottom:56px;background:rgba(47,58,20,.88);color:#f3e3a3;border:1px solid var(--g);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .4s}.vchap.on{opacity:1}
+.vwrap{position:relative;border-radius:12px;overflow:hidden}.vname{position:absolute;left:0;right:0;bottom:48px;padding:14px;background:linear-gradient(#0000,#000b);color:#fff;font-weight:800;font-size:18px;pointer-events:none;transition:opacity .6s}.vname small{display:block;font-weight:500;color:#f3e3a3;font-size:13px}.vchap{position:absolute;left:10px;bottom:56px;background:rgba(47,58,20,.88);color:#f3e3a3;border:1px solid var(--g);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .4s}.vchap.on{opacity:1}
+.spd{display:flex;gap:6px;align-items:center;margin:10px 0 0}.spd span{font-size:13px;color:var(--mut);margin-right:2px}.spd button{flex:1;border:1.5px solid var(--k);background:#fff;color:var(--kd);border-radius:999px;padding:8px 0;font-weight:800;font-size:14px;cursor:pointer}.spd button.on{background:var(--k);color:#fff}.seen{margin-top:14px;padding-top:12px;border-top:1px solid #e3dcc2}.seen b{display:block;margin-bottom:8px;font-size:15px}.seen .ch{display:grid;grid-template-columns:1fr;gap:6px}.seen .ch button{border:1.5px solid #cfc8a8;background:#fff;border-radius:12px;padding:11px;font-size:15px;font-weight:700;text-align:left;cursor:pointer;color:var(--ink)}.seen .ch button.on{border-color:var(--k);background:#e9efd2}.seen small{display:block;margin-top:6px;color:var(--mut);font-size:12px}
 .sm{font-size:13px;color:var(--mut)}
 .alt{display:block;text-align:center;margin-top:14px;color:var(--mut);font-size:14px}
 .alt a{color:var(--kd)}
@@ -46,8 +47,10 @@ textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
 <a class="btn meet" id="meet" href="#" hidden>🎥 Ouvrir le lien de la visio</a>
 
 <div class="card">
-  <div class="step"><i>1</i>Regardez bien cette vidéo <small>2 min</small></div>
-  <div class="vwrap"><video id="vid" controls playsinline preload="metadata"><source src="rdv.mp4" type="video/mp4"><source src="../video/preparation.mp4" type="video/mp4"></video><div class="vname" id="vname"><span id="vn1">Une vidéo pour vous</span><small id="vn2">Meeting stratégique</small></div><div class="vchap" id="vchap"></div></div>
+  <div class="step"><i>1</i>Regardez bien cette vidéo <small>2 min 25</small></div>
+  <div class="vwrap"><video id="vid" controls playsinline preload="metadata"><source src="rdv.mp4" type="video/mp4"><source src="../video/preparation.mp4" type="video/mp4"></video><div class="vname" id="vname"><span id="vn1">Une vidéo pour vous</span><small id="vn2">Meeting stratégique</small></div></div>
+  <div class="spd" id="spd"><span>Vitesse</span><button type="button" data-r="1" class="on">1×</button><button type="button" data-r="1.25">1,25×</button><button type="button" data-r="1.5">1,5×</button><button type="button" data-r="2">2×</button></div>
+  <div class="seen" id="seen"><b>Avez-vous bien regardé la vidéo ?</b><div class="ch" id="seenb"><button type="button" data-v="oui">✅ Oui, en entier</button><button type="button" data-v="partie">🕐 Seulement une partie</button><button type="button" data-v="non">⏭ Pas encore</button></div><small id="seenp"></small></div>
 </div>
 
 <div class="card" id="prep"><div class="step" style="margin-bottom:6px">📝 Ce que je prépare pour vous</div><p id="preptxt" style="margin:0">D'ici notre meeting, je prépare votre diagnostic : votre zone, les chantiers que vous visez, et le volume de demandes réaliste.</p></div>
@@ -101,8 +104,6 @@ var PHONE='+33743772956';
 var q=new URLSearchParams(location.search);
 var get=function(k){return (q.get(k)||'').trim().slice(0,160)};
 var prenom=get('p'),ent=get('e'),ville=get('v'),dRaw=get('d'),lien=get('l'),act=get('a'),obj=get('o');
-// Chapitres de la vidéo [seconde, texte] : à ajuster une fois la vidéo tournée
-var CHAPTERS=[[0,'Pourquoi cette vidéo'],[13,'Ce que je fais'],[31,'Votre offre'],[53,'Votre diagnostic'],[63,'Le meeting'],[89,'Pendant les 45 minutes'],[101,'Confirmez votre créneau']];
 var $=function(i){return document.getElementById(i)};
 document.getElementById('hi').textContent=prenom?('Bonjour '+prenom):'Bonjour';
 var d=null;
@@ -120,15 +121,24 @@ if(d){
 }else{$('cal').style.display='none'}
 if(act||obj){var tx=[];if(act)tx.push('Votre activité : '+act+'.');if(obj)tx.push('Votre objectif : '+obj+'.');$('preptxt').textContent=tx.join(' ')+' D\'ici notre meeting, je prépare votre diagnostic à partir de ça : votre zone, vos chantiers visés, le volume de demandes réaliste.'}
 $('vn1').textContent=prenom?('Une vidéo pour '+prenom):'Une vidéo pour vous';$('vn2').textContent=(ent?ent+' · ':'')+'Meeting stratégique';
-var vid=$('vid'),vn=$('vname'),vc=$('vchap'),lastC=-1;
+var vid=$('vid'),vn=$('vname');
 vid.addEventListener('play',function(){setTimeout(function(){vn.style.opacity=0},2500)});
-vid.addEventListener('timeupdate',function(){var t=vid.currentTime,i=-1;CHAPTERS.forEach(function(c,k){if(t>=c[0])i=k});
-  if(i!==lastC){lastC=i;if(i>=0&&vid.duration>=CHAPTERS[CHAPTERS.length-1][0]){vc.textContent=CHAPTERS[i][1];vc.classList.add('on');setTimeout(function(){vc.classList.remove('on')},3500)}}});
+var seen='',maxRate=1;
+function watchedPct(){var t=0,r=vid.played;for(var i=0;i<r.length;i++)t+=r.end(i)-r.start(i);var D=vid.duration;return D>0?Math.min(100,Math.round(t/D*100)):0}
+function maxPos(){var D=vid.duration;return D>0?Math.min(100,Math.round((vid._max||0)/D*100)):0}
+vid.addEventListener('timeupdate',function(){if(vid.currentTime>(vid._max||0))vid._max=vid.currentTime;$('seenp').textContent=watchedPct()?('Visionnage détecté : '+watchedPct()+' %'):''});
+vid.addEventListener('ended',function(){vid._max=vid.duration});
+document.querySelectorAll('#spd button').forEach(function(b){b.addEventListener('click',function(){var r=parseFloat(b.dataset.r);vid.playbackRate=r;if(r>maxRate)maxRate=r;document.querySelectorAll('#spd button').forEach(function(x){x.classList.toggle('on',x===b)})})});
+vid.addEventListener('ratechange',function(){if(vid.playbackRate>maxRate)maxRate=vid.playbackRate;var r=String(vid.playbackRate);document.querySelectorAll('#spd button').forEach(function(x){x.classList.toggle('on',x.dataset.r===r)})});
+vid.addEventListener('play',function(){var on=document.querySelector('#spd button.on');if(on)vid.playbackRate=parseFloat(on.dataset.r)});
+document.querySelectorAll('#seenb button').forEach(function(b){b.addEventListener('click',function(){seen=b.dataset.v;document.querySelectorAll('#seenb button').forEach(function(x){x.classList.toggle('on',x===b)})})});
+function vidInfo(){var lab={oui:'oui, en entier',partie:'seulement une partie',non:'pas encore'}[seen]||'non précisé';var w=watchedPct();
+  return '\n\nVidéo : regardée à '+w+' %'+(maxRate>1?' (vitesse max '+String(maxRate).replace('.',',')+'×)':'')+'. Réponse à « Avez-vous bien regardé la vidéo ? » : '+lab+'.'}
 if(/^https:\/\/[^\s]+$/.test(lien)){var m=$('meet');m.href=lien;m.hidden=false}
 function body(extra){var qs=[['Chantier idéal',$('q1').value],['Ce qui m\'a freiné',$('q2').value],['Mon attente',$('q3').value]].filter(function(x){return x[1].trim()});
   var b='Bonjour Kissima, c\'est '+(prenom||'moi')+(ent?' de '+ent:'')+'. '+extra;
   if(qs.length)b+='\n\n'+qs.map(function(x){return x[0]+' : '+x[1].trim()}).join('\n');
-  return b}
+  return b+vidInfo()}
 function sms(text){return 'sms:'+PHONE+'?&body='+encodeURIComponent(text)}
 $('ok').addEventListener('click',function(){
   location.href=sms(body(whenTxt?'Je confirme notre meeting stratégique '+whenTxt+'.':'Je confirme ma présence au meeting stratégique.'));
