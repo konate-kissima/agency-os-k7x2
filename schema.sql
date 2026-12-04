@@ -58,3 +58,7 @@ alter table public.rdv_vues enable row level security;
 drop policy if exists rdv_vues_membres on public.rdv_vues;
 create policy rdv_vues_membres on public.rdv_vues for select to authenticated using (public.est_membre());
 -- (fonction public.rdv_vue(...) security definer : voir la migration rdv_vues_suivi_video)
+
+-- ===== File d'envoi SMS automatiques (iPhone) : voir migrations sms_file_envoi_auto + sms_dus_garde_fou_retard =====
+-- sms_file (id, pid, phone, body, kind, send_at, status programme|remis|envoye|annule), sms_secret (jeton), sms_token() pour les membres,
+-- sms_dus(tok) : remet à l'iPhone les SMS dus dans les 30 min (annule ceux périmés de plus de 90 min), sms_fait(tok, id) : marque envoyé.

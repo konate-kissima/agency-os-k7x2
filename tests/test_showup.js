@@ -19,7 +19,7 @@ const path = require('path'), fs = require('fs');
   ok(r.kinds === 'a:r24,b:r3,c:r1', 'rappels : veille, 3 h et 1 h (rem2 hérité = pas de doublon) ' + r.kinds);
   ok(r.m.conf.body.includes('Bonjour Ousmane,') && r.m.conf.body.includes('meet.google.com/yaa-rnwr-igk') && r.m.conf.body.includes('Au programme : recevoir plus de devis qualifiés'), 'mail de confirmation : prénom, lien Meet, points de la conversation');
   ok(/^À demain Ousmane/.test(r.m.r24.su) && r.m.r24.body.includes('demain') && r.m.r24.body.includes('Instinct Agency'), 'mail de la veille');
-  ok(r.m.r3.su.startsWith('Tout à l') && r.m.r1.body.includes('dans une heure'), 'mails 3 h et 1 h avant');
+  ok(r.m.r3.su.startsWith('Tout à l') && !r.m.r1.body.includes('dans une heure') && /aujourd'hui à \d+h\d\d/.test(r.m.r1.body), 'mails 3 h et 1 h avant (heure exacte, jamais « dans une heure »)');
   ok(r.early === true && r.late === false && r.mon === false, 'appel de présence : veille si RDV avant midi (pas le week-end), sinon le matin même');
   // fenêtre RDV : champ e-mail
   await pg.evaluate(() => { S.prospects = [{ id: 'z', name: 'Z', stage: 'a_contacter', phone: '06 11 22 33 44', score: 9 }]; S.tab = 'appels'; S.call.pid = 'z'; S.call.panel = 'rdvv'; render() });

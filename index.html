@@ -649,9 +649,8 @@ function rdvMail(p,kind){
     if(ai)return{su,body:withVideo(p,ai)};
     if(p.rdvMoved)return{su:`Notre ${noun} déplacé au ${jourL} à ${h}`,body:withVideo(p,`${hello}\n\nJ'ai déplacé notre ${noun} pour m'adapter à votre emploi du temps, et j'ai bloqué ce nouveau créneau rien que pour vous : ${jourL} à ${h}.\n${where}`).concat(`\n\nJ'espère que vous pourrez être là. Répondez simplement « OK » pour confirmer.\n\nÀ très vite,\n${sign}`)};
     return{su,body:withVideo(p,`${hello}\n\nJ'ai apprécié notre échange. Je vous confirme notre ${noun==='visio'?'meeting stratégique (45 minutes)':noun} ${jourL} à ${h}.\n${pts?pts+'\n':''}${where}`).concat(`\n\nSi le planning change, répondez simplement à ce mail : on décale sans souci.\n\nÀ très vite,\n${sign}`)}}
-  if(kind==='r24')return{su:`À demain${fn?' '+fn:''} !`,body:`${hello}\n\nNotre ${noun==='visio'?'meeting stratégique':noun} est demain à ${h}${noun==='visio'?' (45 minutes)':''}. ${where}\n${pts?pts+'\n':''}${ty==='visio'?valueLine(p,'r24')+'\n':''}\nVenez comme vous êtes, avec vos questions : on y verra clair ensemble. Si vous avez un empêchement, dites-le-moi simplement, on décale.\n\nÀ demain !\n${sign}`};
-  if(kind==='r3')return{su:`Tout à l'heure à ${h}`,body:`${hello}\n\nNotre ${noun==='visio'?'meeting stratégique':noun} est aujourd'hui à ${h}. ${where}\n\n${ty==='visio'?valueLine(p,'r3')+'\n\n':''}À très vite !\n${sign}`};
-  return{su:"C'est bientôt !",body:`${hello}\n\nNotre ${noun==='visio'?'meeting stratégique':noun} est dans une heure, à ${h}. ${where}\n\n${ty==='visio'?valueLine(p,'r1')+'\n\n':''}Si vous êtes en chantier, pas de souci : prévenez-moi d'un mot.\n\nÀ tout de suite,\n${sign}`}}
+  const c=remCore(p,kind==='r2'?'r1':kind),su2=kind==='r24'?`À demain${fn?' '+fn:''} !`:kind==='r3'?`Tout à l'heure à ${h}`:`Rendez-vous à ${h}`;
+  return{su:su2,body:`${hello}\n\n${c.head}\n\n${c.perso}\n\n${c.tail}\n\nÀ très vite,\n${sign}`}}
 function rdvMsg(p,kind){
   const ty=p.rdvType||'visio',n=greetName(p),w=rdvWhen(p),d=new Date(p.rdvAt),h=pad(d.getHours())+'h'+pad(d.getMinutes());
   const lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]'),lieu=p.rdvPlace?' à '+p.rdvPlace:'';
@@ -666,10 +665,7 @@ function rdvMsg(p,kind){
     if(ty==='tel')return `${hi} Comme convenu, je vous appelle ${w}. ${ptsText(p)}Répondez « OK » pour confirmer ce créneau.`;
     if(ty==='physique')return `${hi} Comme convenu, on se retrouve ${w}${lieu}. ${ptsText(p)}Répondez « OK » pour confirmer.`;
     return withVideo(p,`${kiss(p)} Votre meeting stratégique est calé ${w}, 45 minutes en visio : ${lien}. ${ptsText(p)}D'ici là, je prépare votre diagnostic${p.city?' pour '+p.city:''} : votre zone, vos chantiers visés, le volume de demandes réaliste. Répondez « OK » pour confirmer.`)}
-  if(ty==='visio'&&kind!=='conf'){const ok=p.rdvOk,k=kind==='r2'?'r1':kind;
-    if(k==='r24')return `${kiss(p)} Demain à ${h}, meeting stratégique (45 minutes) : ${lien}. ${ok?'Votre créneau est confirmé. ':''}${valueLine(p,'r24')}Un imprévu ? Répondez DÉCALER, on prend un autre créneau.`;
-    if(k==='r3')return `${kiss(p)} C'est aujourd'hui à ${h}. ${valueLine(p,'r3')}Lien : ${lien}.${ok?'':' Répondez OK pour confirmer votre présence.'}`;
-    return `${kiss(p)} Dans une heure (${h}). Lien : ${lien}. ${valueLine(p,'r1')}Sur chantier ? Répondez DÉCALER.`}
+  if(ty!=='tel'&&kind!=='conf'){const c=remCore(p,kind==='r2'?'r1':kind);return `${ty==='visio'?kiss(p):hi} ${c.head} ${c.perso} ${c.tail}`.replace(/\s+/g,' ').trim()}
   const jour=kind==='r24'?'demain':'aujourd\'hui',fin=jour==='demain'?'À demain !':'À tout à l\'heure !';
   if(ty==='physique')return `${hi} Petit rappel : notre rendez-vous ${jour} à ${h}${lieu}. ${fin}`;
   return `${hi} Petit rappel : notre visio ${jour} à ${h} : ${lien}. ${fin}`}
@@ -853,6 +849,74 @@ function presDrawer(){
   if(!n)return '';
   const open=!!S.presOpen;
   return `<style>#presd{position:fixed;top:0;right:0;height:100vh;width:min(420px,92vw);background:var(--surface,#fff);box-shadow:-8px 0 30px rgba(0,0,0,.18);z-index:900;transform:translateX(100%);transition:transform .28s ease;overflow-y:auto;padding:14px}#presd.on{transform:none}#presd-tab{position:fixed;top:42%;right:0;z-index:899;border:0;border-radius:10px 0 0 10px;background:#b8892b;color:#fff;font-weight:700;padding:12px 10px;cursor:pointer;box-shadow:-3px 3px 12px rgba(0,0,0,.2);writing-mode:vertical-rl}#presd-tab.hid{display:none}</style><button type="button" id="presd-tab" class="${open?'hid':''}" data-act="pres-toggle">📞 Rappels à faire (${n})</button><aside id="presd" class="${open?'on':''}"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b>📞 Rappels de présence (${n})</b><button type="button" class="btn sm" data-act="pres-toggle">Réduire ✕</button></div>${body}</aside>`}
+// ===== Texte commun SMS + mail + WhatsApp des rappels : heures exactes (jamais « dans une heure »), personnalisé avec la fiche et les échanges =====
+function persoLine(p,kind){
+  const cl=t=>{t=toVous(String(t||'').trim().replace(/[.\s]+$/,''));return t&&!third(t)?t.charAt(0).toLowerCase()+t.slice(1):''};
+  const k=p.pts||{},ob=cl(k.objectif),be=cl(k.besoin),rt=p.rating&&p.reviews?`${p.reviews} avis à ${p.rating}/5`:'',v=p.city?' à '+p.city:'';
+  if(kind==='r24'){const a=[];
+    if(rt)a.push(`J'ai regardé ${p.name} : ${rt}, c'est exactement ce qui rassure un client qui compare.`);
+    if(ob)a.push(`On partira de votre objectif : ${ob}.`);else if(be)a.push(`On partira de ce que vous m'avez dit : ${be}.`);
+    return a.length?a.join(' '):valueLine(p,'r24').trim()}
+  if(kind==='r3')return `En sortie de meeting, vous saurez trois choses : si c'est faisable${v}, le volume de demandes à viser, et le budget publicitaire réaliste.${ob?` On l'abordera sous l'angle de votre objectif : ${ob}.`:''}`;
+  return `Ayez sous la main un chantier type et vos disponibilités des prochaines semaines : on gagnera du temps.${be?` On parlera de ${be}.`:''}`}
+function remCore(p,kind){
+  const ty=p.rdvType||'visio',d=new Date(p.rdvAt),h=pad(d.getHours())+'h'+pad(d.getMinutes());
+  const jourL=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]');
+  const what=ty==='physique'?'rendez-vous':'meeting stratégique',day=kind==='r24'?`demain (${jourL})`:"aujourd'hui";
+  const where=ty==='physique'?(p.rdvPlace?'à '+p.rdvPlace:'sur place'):`en visio (45 minutes) : ${lien}`;
+  const head=`Notre ${what} est ${day} à ${h}, ${where}.`;
+  const tail=kind==='r24'?(p.rdvOk?'Votre créneau est confirmé. ':'')+'Un imprévu ? Répondez DÉCALER, on prend un autre créneau.':kind==='r3'?(p.rdvOk?'À tout à l\'heure !':'Répondez OK pour confirmer votre présence.'):'Sur chantier ? Répondez DÉCALER ou prévenez-moi d\'un mot.';
+  return{head,perso:persoLine(p,kind),tail}}
+
+// ===== File d'envoi SMS (iPhone) : un SMS par rappel, heure d'envoi calculée depuis l'heure du RDV =====
+// L'iPhone passe toutes les 30 min et envoie tout ce qui est dû dans les 30 min suivantes : toujours en avance, jamais en retard.
+const SMS_KIND={conf:'confirmation',r24:'veille',r3:'3 h avant',r1:'1 h avant'};
+function smsClamp(ms){const d=new Date(ms),hh=d.getHours()+d.getMinutes()/60;if(hh<7.5)d.setHours(7,30,0,0);else if(hh>20.5)d.setHours(20,30,0,0);return d.getTime()}
+function smsPhone(p){const n=normPhone(p.phone);return n.startsWith('0')?'+33'+n.slice(1):n}
+function smsPlan(p,now){
+  now=now||Date.now();const out=[];
+  if(p.stage!=='rdv'||!p.rdvAt||p.optout||(p.rdvType||'visio')==='tel'||!isMobile(p.phone))return out;
+  const rdv=new Date(p.rdvAt).getTime();if(isNaN(rdv)||rdv<now)return out;
+  const add=(kind,at,body)=>out.push({id:p.id+'|'+p.rdvAt+'|'+kind,pid:p.id,phone:smsPhone(p),kind,send_at:at,body});
+  if(!p.rdvConfSent&&rdv>now+3600e3){const ai=rdvAiText(p);add('conf',now,ai?withVideo(p,ai):rdvMsg(p,'conf'))}
+  const v=new Date(rdv);v.setDate(v.getDate()-1);v.setHours(17,30,0,0);
+  if(!p.rem24&&v.getTime()>now+120e3)add('r24',v.getTime(),rdvMsg(p,'r24'));
+  const a3=smsClamp(rdv-3*3600e3);if(!p.rem3&&!p.rem2&&a3>now&&a3<rdv-45*60e3)add('r3',a3,rdvMsg(p,'r3'));
+  const a1=smsClamp(rdv-3600e3);if(!p.rem1&&!p.rem2&&a1>now&&a1<rdv-20*60e3)add('r1',a1,rdvMsg(p,'r1'));
+  return out}
+const smsOn=()=>DB&&DB.mode==='cloud'&&DB.sb&&S.user;
+async function smsLoad(){if(!smsOn())return;const {data,error}=await DB.sb.from('sms_file').select('*').order('send_at');if(!error){S.sms=data||[];smsPaint()}}
+let smsBusy=false;
+async function smsSync(){
+  if(!smsOn()||!S.loaded||smsBusy)return;smsBusy=true;
+  try{
+    const want=new Map();(S.prospects||[]).forEach(p=>smsPlan(p).forEach(e=>want.set(e.id,e)));
+    const have=new Map((S.sms||[]).map(r=>[r.id,r])),sb=DB.sb,fresh=[],ups=[],drop=[];
+    want.forEach(e=>{const r=have.get(e.id);
+      if(!r)fresh.push({id:e.id,pid:e.pid,phone:e.phone,body:e.body,kind:e.kind,send_at:new Date(e.send_at).toISOString()});
+      else if(r.status==='programme'&&(r.body!==e.body||r.phone!==e.phone||(e.kind!=='conf'&&new Date(r.send_at).getTime()!==e.send_at)))ups.push({id:e.id,body:e.body,phone:e.phone,...(e.kind!=='conf'?{send_at:new Date(e.send_at).toISOString()}:{})})});
+    have.forEach(r=>{if(r.status==='programme'&&!want.has(r.id))drop.push(r.id)});
+    if(fresh.length)await sb.from('sms_file').upsert(fresh,{onConflict:'id',ignoreDuplicates:true});
+    for(const u of ups){const {id,...c}=u;await sb.from('sms_file').update({...c,updated_at:new Date().toISOString()}).eq('id',id).eq('status','programme')}
+    if(drop.length)await sb.from('sms_file').update({status:'annule',updated_at:new Date().toISOString()}).in('id',drop).eq('status','programme');
+    if(fresh.length||ups.length||drop.length)await smsLoad()
+  }catch(e){}finally{smsBusy=false}}
+async function smsTick(){await smsLoad();await smsSync()}
+setInterval(smsTick,30000);setTimeout(smsTick,8000);
+const SMS_ST={programme:['⏳','programmé'],remis:['📤','remis à l\'iPhone'],envoye:['✅','envoyé'],annule:['🚫','annulé']};
+function smsFmt(t){const d=new Date(t);return d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' '+pad(d.getHours())+'h'+pad(d.getMinutes())}
+function smsInner(){
+  const rows=(S.sms||[]).filter(r=>r.status!=='annule'||Date.now()-new Date(r.updated_at).getTime()<864e5).sort((a,b)=>new Date(a.send_at)-new Date(b.send_at));
+  const act=rows.filter(r=>r.status==='programme'||r.status==='remis'),done=rows.filter(r=>r.status==='envoye'||r.status==='annule').slice(-8).reverse();
+  const row=r=>{const p=byId(r.pid)||{},st=SMS_ST[r.status]||['',r.status];
+    return `<div class="card" style="padding:8px 10px;margin:6px 0"><div class="row" style="justify-content:space-between;gap:6px"><b>${st[0]} ${esc(p.name||r.pid)}</b><span class="muted sm">${esc(SMS_KIND[r.kind]||r.kind)}</span></div><div class="muted sm">${st[1]} · ${r.status==='envoye'&&r.sent_at?'à '+esc(smsFmt(r.sent_at)):'prévu '+esc(smsFmt(r.send_at))+' (envoi dans les 30 min qui précèdent)'}</div><details><summary class="sm">Voir le message</summary><div class="sm" style="white-space:pre-wrap;margin-top:4px">${esc(r.body)}</div></details>${r.status==='programme'?`<button class="btn sm" data-act="sms-cancel" data-id="${esc(r.id)}" style="margin-top:4px">Annuler cet envoi</button>`:''}</div>`};
+  const tok=S.smsTok?`<div class="sm" style="margin:6px 0">Jeton du raccourci iPhone : <code style="user-select:all;word-break:break-all">${esc(S.smsTok)}</code> <button class="btn sm" data-act="sms-copytok">Copier</button></div>`:`<button class="btn sm" data-act="sms-showtok">Afficher le jeton du raccourci iPhone</button>`;
+  return `<div class="muted sm">Chaque rappel part de ton iPhone (ligne pro), 30 min en avance au maximum, jamais en retard. Le texte est le même que le mail et le WhatsApp.</div>${tok}<h4 style="margin:10px 0 2px">À venir (${act.length})</h4>${act.map(row).join('')||'<div class="muted sm">Rien de programmé : ça se remplit dès qu\'un RDV est pris.</div>'}${done.length?`<h4 style="margin:10px 0 2px">Derniers</h4>${done.map(row).join('')}`:''}`}
+function smsPaint(){const d=$('#smsd-body');if(d)d.innerHTML=smsInner();const t=$('#smsd-tab');if(t){const n=(S.sms||[]).filter(r=>r.status==='programme'||r.status==='remis').length;t.textContent='📲 SMS auto ('+n+')'}}
+function smsDrawer(){
+  const open=!!S.smsOpen,n=(S.sms||[]).filter(r=>r.status==='programme'||r.status==='remis').length;
+  return `<style>#smsd{position:fixed;top:0;right:0;height:100vh;width:min(420px,92vw);background:var(--surface,#fff);box-shadow:-8px 0 30px rgba(0,0,0,.18);z-index:901;transform:translateX(100%);transition:transform .28s ease;overflow-y:auto;padding:14px}#smsd.on{transform:none}#smsd-tab{position:fixed;top:62%;right:0;z-index:899;border:0;border-radius:10px 0 0 10px;background:#6b7a3a;color:#fff;font-weight:700;padding:12px 10px;cursor:pointer;box-shadow:-3px 3px 12px rgba(0,0,0,.2);writing-mode:vertical-rl}#smsd-tab.hid{display:none}</style><button type="button" id="smsd-tab" class="${open?'hid':''}" data-act="sms-toggle">📲 SMS auto (${n})</button><aside id="smsd" class="${open?'on':''}"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b>📲 SMS automatiques</b><button type="button" class="btn sm" data-act="sms-toggle">Réduire ✕</button></div><div id="smsd-body">${smsInner()}</div></aside>`}
 function remindCard(){
   const r=S.remind,p=r?byId(r.id):null;if(!p||!p.rdvAt)return '';
   const msg=rdvMsg(p,r.k);const lab=(REM_K[r.k]||REM_K.r2).L;
@@ -1068,7 +1132,7 @@ function appelsHTML(){
   const MOBO=[['all','Toutes (mobiles d\'abord)'],['mobile','Mobiles (06/07)'],['fixe','Fixes']];
   const filt=`<select data-act="mobsel" aria-label="Type de ligne" class="sm">${MOBO.map(([v,l])=>`<option value="${v}"${S.call.mob===v?' selected':''}>${l}</option>`).join('')}</select>`;
   const bar=defiDrawer()+callSearchHTML(kp+filt);
-  const above=presDrawer()+rdvCard()+wrapAlerts(dueBanner(1)+staleRdvBanner()+mailCard()+mailWaitCard()+absCard()+nrCard())+(S.lastRes?`<div class="lastres">Dernier appel : ${S.lastRes}</div>`:'');
+  const above=presDrawer()+smsDrawer()+rdvCard()+wrapAlerts(dueBanner(1)+staleRdvBanner()+mailCard()+mailWaitCard()+absCard()+nrCard())+(S.lastRes?`<div class="lastres">Dernier appel : ${S.lastRes}</div>`:'');
   if(!cur)return above+bar+trayPanels()+rapPanelHTML()+`<div class="card"><b>Plus personne à appeler pour l'instant.</b><div class="muted sm">Importe une liste (onglet Données) ou attends les rappels programmés.</div></div>`;
   const hist=callsOf(cur.id).slice(-4).reverse();
   const mob=isMobile(cur.phone);
@@ -3122,6 +3186,10 @@ document.addEventListener('click',async e=>{
   if(a==='endq-ok'){rhSet('aos_endq',today());rhythmRender();return}
   if(a==='mrdone'){const p=byId(b.dataset.id);if(p){const pt={mailReplyDone:new Date().toISOString()};const ok=await guard(async()=>{await DB.update('prospects',p.id,pt)});if(ok){Object.assign(p,pt);toast('Réponse traitée.');render()}}return}
   if(a==='pq-toggle'){S.pqOpen=!S.pqOpen;const d=$('#pqd'),t=$('#pqd-tab');if(d)d.classList.toggle('on',S.pqOpen);if(t)t.classList.toggle('hid',S.pqOpen);return}
+  if(a==='sms-toggle'){S.smsOpen=!S.smsOpen;const d=$('#smsd'),t=$('#smsd-tab');if(d)d.classList.toggle('on',S.smsOpen);if(t)t.classList.toggle('hid',S.smsOpen);if(S.smsOpen)smsTick();return}
+  if(a==='sms-showtok'){try{const {data}=await DB.sb.rpc('sms_token');S.smsTok=data||'(jeton indisponible)'}catch(e){S.smsTok='(jeton indisponible)'}smsPaint();return}
+  if(a==='sms-copytok'){try{await navigator.clipboard.writeText(S.smsTok||'');toast('Jeton copié')}catch(e){}return}
+  if(a==='sms-cancel'){const id=b.dataset.id;try{await DB.sb.from('sms_file').update({status:'annule',updated_at:new Date().toISOString()}).eq('id',id).eq('status','programme')}catch(e){}await smsLoad();return}
   if(a==='pres-toggle'){S.presOpen=!S.presOpen;const d=$('#presd'),t=$('#presd-tab');if(d)d.classList.toggle('on',S.presOpen);if(t)t.classList.toggle('hid',S.presOpen);return}
   if(a==='callnext'){callNext();return}
   if(a==='showcall'){const p=byId(b.dataset.id),r=b.dataset.r;if(p){const patch={showCallFor:p.rdvAt,showCall:{t:new Date().toISOString(),res:r}};Object.assign(p,patch);DB.update('prospects',p.id,patch).catch(()=>{});logEv(p,'msg','Appel de présence : '+(r==='ok'?'joint, il confirme':r==='nr'?'pas joint (message laissé)':'ignoré'));if(r==='nr'){S.presNr=p.id;S.presNrTxt='';S.presOpen=true}}render();return}
