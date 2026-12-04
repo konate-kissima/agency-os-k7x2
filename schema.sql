@@ -44,3 +44,17 @@ alter publication supabase_realtime add table public.prospects, public.calls, pu
 -- Ajoute-toi comme membre (remplace l'email), puis crée ton utilisateur dans Authentication > Users
 -- et DÉSACTIVE l'inscription libre (Authentication > Sign In / Providers > Email > "Allow new users to sign up" = off).
 -- insert into public.membres (email) values ('ton-email@exemple.fr');
+
+-- Suivi de la vidéo de préparation (page /rdv/) : écriture publique uniquement via la fonction rdv_vue (valeurs bornées)
+create table if not exists public.rdv_vues (
+  id text primary key, pid text not null default '', nom text not null default '',
+  pct int not null default 0 check (pct between 0 and 100), pos int not null default 0 check (pos between 0 and 100),
+  vitesse numeric not null default 1 check (vitesse between 0.5 and 4),
+  reponse text not null default '' check (reponse in ('','oui','partie','non')),
+  confirme boolean not null default false,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+alter table public.rdv_vues enable row level security;
+drop policy if exists rdv_vues_membres on public.rdv_vues;
+create policy rdv_vues_membres on public.rdv_vues for select to authenticated using (public.est_membre());
+-- (fonction public.rdv_vue(...) security definer : voir la migration rdv_vues_suivi_video)

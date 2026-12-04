@@ -626,7 +626,7 @@ function ptsText(p){const k=p.pts||{};if(!k.objectif)return '';let o=toVous(Stri
   if(/^vous /i.test(o))return "D'après notre échange, "+o.charAt(0).toLowerCase()+o.slice(1)+'. ';
   return 'Au programme : '+o.charAt(0).toLowerCase()+o.slice(1)+'. '}
 const firstName=p=>String(p.dirigeant||'').trim().split(/\s+/)[0]||'';
-function prepLink(p){const base=(settings().prepUrl||'').trim();if(!base)return '';const lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'');const q=new URLSearchParams();const fn=firstName(p);const cl=t=>{t=String(t||'').trim();return t&&!third(t)?t:''};const k=p.pts||{};if(cl(k.besoin))q.set('a',cl(k.besoin));if(cl(k.objectif))q.set('o',cl(k.objectif));if(fn)q.set('p',fn);if(p.name)q.set('e',p.name);if(p.city)q.set('v',p.city);if(p.rdvAt)q.set('d',String(p.rdvAt).slice(0,16));if(lien)q.set('l',lien);return base+'?'+q.toString()}
+function prepLink(p){const base=(settings().prepUrl||'').trim();if(!base)return '';const lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'');const q=new URLSearchParams();const fn=firstName(p);const cl=t=>{t=String(t||'').trim();return t&&!third(t)?t:''};const k=p.pts||{};if(cl(k.besoin))q.set('a',cl(k.besoin));if(cl(k.objectif))q.set('o',cl(k.objectif));if(fn)q.set('p',fn);if(p.name)q.set('e',p.name);if(p.city)q.set('v',p.city);if(p.rdvAt)q.set('d',String(p.rdvAt).slice(0,16));if(p.id)q.set('i',String(p.id).slice(0,60));if(lien)q.set('l',lien);return base+'?'+q.toString()}
 function withVideo(p,t){const base=(settings().prepUrl||'').trim();if(!base||(p.rdvType||'visio')!=='visio'||!t||t.includes(base))return t;return String(t).replace(/\s+$/,'')+`\n\nPour préparer notre meeting stratégique (moins de 2 min : ma courte vidéo, 3 questions, et un bouton pour confirmer et l'ajouter à votre agenda) : ${prepLink(p)}`}
 const kiss=p=>{const f=firstName(p);return f?`Bonjour ${f}, c'est Kissima.`:"Bonjour, c'est Kissima."};
 function valueLine(p,k){
@@ -1539,6 +1539,7 @@ function targetsHTML(LC,from,to){
   const st=todayStats(),g=goals().conv;
   const pastShow=allRdvs().filter(e=>e.at&&e.at.slice(0,10)>=from&&e.at.slice(0,10)<=to);
   const tenu=pastShow.filter(e=>e.show==='tenu').length,abs=pastShow.filter(e=>e.show==='absent').length;
+  const VV=S.vues||null;if(!S.vues&&!S._vl&&DB.mode==='cloud'&&DB.sb){S._vl=1;DB.sb.from('rdv_vues').select('*').then(({data})=>{S.vues=data||[];render()},()=>{})}
   const rows=[
    ['Décrochés par jour d\'appel',cv?Math.round(10*cv/days)/10:null,'',g[0]+' et +',Math.round(g[0]/2)+' à '+(g[0]-1),'moins de '+Math.round(g[0]/2),v=>zoneOf(v,g[0],Math.round(g[0]/2))],
    ['Décroché (conversations ÷ appels)',pct(cv,n),' %','45 % et +','35 à 44 %','moins de 35 %',v=>zoneOf(v,45,35)],
@@ -1547,7 +1548,11 @@ function targetsHTML(LC,from,to){
    ['Raccroché au nez (part des conversations)',pct(hu,cv),' %','10 % et -','11 à 20 %','plus de 20 %',v=>zoneOf(v,10,20,false)],
    ['RDV par conversation',pct(rdvC,cv),' %','12 % et +','8 à 11 %','moins de 8 %',v=>zoneOf(v,12,8)],
    ['À rappeler (part des conversations)',pct(rap,cv),' %','25 % et -','26 à 35 %','plus de 35 %',v=>zoneOf(v,25,35,false)],
-   ['Présence aux RDV (tenu ÷ prévus)',pct(tenu,tenu+abs),' %','70 % et +','55 à 69 %','moins de 55 %',v=>zoneOf(v,70,55)]];
+   ['Présence aux RDV (tenu ÷ prévus)',pct(tenu,tenu+abs),' %','70 % et +','55 à 69 %','moins de 55 %',v=>zoneOf(v,70,55)],
+   ['Vidéo de préparation : part moyenne regardée'+(VV?' ('+VV.length+' visites)':''),VV&&VV.length?Math.round(VV.reduce((a,b)=>a+b.pct,0)/VV.length):null,' %','60 % et +','40 à 59 %','moins de 40 %',v=>zoneOf(v,60,40)],
+   ['Vidéo : ont regardé 80 % et + (part des visites)',VV&&VV.length?pct(VV.filter(x=>x.pct>=80).length,VV.length):null,' %','50 % et +','30 à 49 %','moins de 30 %',v=>zoneOf(v,50,30)],
+   ['Vidéo : répondent « oui, en entier » (part des visites)',VV&&VV.length?pct(VV.filter(x=>x.reponse==='oui').length,VV.length):null,' %','—','—','—',v=>'i'],
+   ['Vidéo : visionnée en accéléré (1,25× et +)',VV&&VV.length?pct(VV.filter(x=>x.vitesse>1).length,VV.length):null,' %','—','—','—',v=>'i']];
   const body=rows.map(([l,v,u,tg,to_,tr,zf])=>{const z=v==null?null:zf(v);return `<tr><td>${l}</td><td class="r"><b>${v==null?'—':String(v).replace('.',',')+u}</b></td><td class="r">${z?(z==='i'?'<span class="muted sm">info</span>':`<span class="badge" style="background:${ZONE_C[z]}">${z==='g'?'vert':z==='o'?'orange':'rouge'}</span>`):'<span class="muted sm">pas de donnée</span>'}</td><td class="sm muted">vert : ${tg} · orange : ${to_} · rouge : ${tr}</td></tr>`}).join('');
   const rt={visio:0,tel:0,phys:0};LC.filter(c=>isRdvRes(c.result)).forEach(c=>{if(c.result==='rdvt')rt.tel++;else if(c.result==='rdvp')rt.phys++;else rt.visio++});
   const telP=new Set(LC.filter(c=>c.result==='rdvt').map(c=>c.prospectId));

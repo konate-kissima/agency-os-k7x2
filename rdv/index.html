@@ -98,6 +98,7 @@ textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
 
 <p class="sm" style="text-align:center">Kissima Konaté</p>
 </div>
+<script src="../config.js"></script>
 <script>
 (function(){
 var PHONE='+33743772956';
@@ -131,7 +132,15 @@ vid.addEventListener('ended',function(){vid._max=vid.duration});
 document.querySelectorAll('#spd button').forEach(function(b){b.addEventListener('click',function(){var r=parseFloat(b.dataset.r);vid.playbackRate=r;if(r>maxRate)maxRate=r;document.querySelectorAll('#spd button').forEach(function(x){x.classList.toggle('on',x===b)})})});
 vid.addEventListener('ratechange',function(){if(vid.playbackRate>maxRate)maxRate=vid.playbackRate;var r=String(vid.playbackRate);document.querySelectorAll('#spd button').forEach(function(x){x.classList.toggle('on',x.dataset.r===r)})});
 vid.addEventListener('play',function(){var on=document.querySelector('#spd button.on');if(on)vid.playbackRate=parseFloat(on.dataset.r)});
-document.querySelectorAll('#seenb button').forEach(function(b){b.addEventListener('click',function(){seen=b.dataset.v;document.querySelectorAll('#seenb button').forEach(function(x){x.classList.toggle('on',x===b)})})});
+document.querySelectorAll('#seenb button').forEach(function(b){b.addEventListener('click',function(){seen=b.dataset.v;document.querySelectorAll('#seenb button').forEach(function(x){x.classList.toggle('on',x===b)});sendVue(true)})});
+var sid=(function(){try{var k='rdv_sid_'+(get('i')||'x');var v=sessionStorage.getItem(k);if(!v){v=(window.crypto&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));sessionStorage.setItem(k,v)}return v}catch(e){return String(Date.now())+Math.random().toString(16).slice(2)}})();
+var confirmed=false,lastSent='';
+function sendVue(force){var C=window.AOS_CONFIG;if(!C||!C.url||!C.key)return;var w=watchedPct();var sig=w+'|'+maxPos()+'|'+maxRate+'|'+seen+'|'+confirmed;if(!force&&sig===lastSent)return;if(!w&&!seen&&!confirmed)return;lastSent=sig;
+  try{fetch(C.url+'/rest/v1/rpc/rdv_vue',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:C.key,Authorization:'Bearer '+C.key},body:JSON.stringify({p_id:sid,p_pid:get('i'),p_nom:ent||prenom,p_pct:w,p_pos:maxPos(),p_vitesse:maxRate,p_reponse:seen,p_confirme:confirmed})}).catch(function(){})}catch(e){}}
+setInterval(function(){if(!vid.paused)sendVue(false)},10000);
+['pause','ended'].forEach(function(ev){vid.addEventListener(ev,function(){sendVue(false)})});
+document.addEventListener('visibilitychange',function(){if(document.hidden)sendVue(false)});
+window.addEventListener('pagehide',function(){sendVue(false)});
 function vidInfo(){var lab={oui:'oui, en entier',partie:'seulement une partie',non:'pas encore'}[seen]||'non précisé';var w=watchedPct();
   return '\n\nVidéo : regardée à '+w+' %'+(maxRate>1?' (vitesse max '+String(maxRate).replace('.',',')+'×)':'')+'. Réponse à « Avez-vous bien regardé la vidéo ? » : '+lab+'.'}
 if(/^https:\/\/[^\s]+$/.test(lien)){var m=$('meet');m.href=lien;m.hidden=false}
@@ -141,6 +150,7 @@ function body(extra){var qs=[['Chantier idéal',$('q1').value],['Ce qui m\'a fre
   return b+vidInfo()}
 function sms(text){return 'sms:'+PHONE+'?&body='+encodeURIComponent(text)}
 $('ok').addEventListener('click',function(){
+  confirmed=true;sendVue(true);
   location.href=sms(body(whenTxt?'Je confirme notre meeting stratégique '+whenTxt+'.':'Je confirme ma présence au meeting stratégique.'));
   $('done').style.display='block';
 });
