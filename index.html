@@ -880,7 +880,7 @@ function smsPlan(p,now){
   const rdv=new Date(p.rdvAt).getTime();if(isNaN(rdv)||rdv<now)return out;
   const add=(kind,at,body)=>out.push({id:p.id+'|'+p.rdvAt+'|'+kind,pid:p.id,phone:smsPhone(p),kind,send_at:at,body});
   if(!p.rdvConfSent&&rdv>now+3600e3){const ai=rdvAiText(p);add('conf',now,ai?withVideo(p,ai):rdvMsg(p,'conf'))}
-  const v=new Date(rdv);v.setDate(v.getDate()-1);v.setHours(17,30,0,0);
+  const v=new Date(rdv);v.setDate(v.getDate()-1);v.setHours(20,0,0,0);
   if(!p.rem24&&v.getTime()>now+120e3)add('r24',v.getTime(),rdvMsg(p,'r24'));
   const a3=smsClamp(rdv-3*3600e3);if(!p.rem3&&!p.rem2&&a3>now&&a3<rdv-45*60e3)add('r3',a3,rdvMsg(p,'r3'));
   const a1=smsClamp(rdv-3600e3);if(!p.rem1&&!p.rem2&&a1>now&&a1<rdv-20*60e3)add('r1',a1,rdvMsg(p,'r1'));

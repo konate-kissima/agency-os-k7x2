@@ -30,7 +30,7 @@ const { chromium } = require('playwright'); const path = require('path'), fs = r
     };
   });
   ok(r.kinds === 'conf,r24,r3,r1', 'plan complet : confirmation, veille, 3 h, 1 h (' + r.kinds + ')');
-  ok(r.r24[1] === 17 && r.r24[2] === 30, 'veille à 17h30');
+  ok(r.r24[1] === 20 && r.r24[2] === 0, 'veille à 20h00');
   ok(r.r3 === r.rdv - 3 * 3600e3 && r.r1 === r.rdv - 3600e3, 'heures 3 h et 1 h calculées depuis l\'heure du RDV');
   ok(Math.abs(r.conf - r.now) < 5000, 'confirmation due tout de suite');
   ok(r.phone === '+33612345678', 'numéro au format international ' + r.phone);
