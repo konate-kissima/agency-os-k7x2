@@ -3771,4 +3771,33 @@ async function start(){
   }else DB=localBackend();
   await start();alarmCheck();
 })();
-</script></body></html>
+</script><script>
+(function(){
+var KEY='aos_tabpos',pos={};try{pos=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+var moved=0;
+function tabs(){return Array.prototype.slice.call(document.querySelectorAll('button[id$="-tab"]')).filter(function(b){return getComputedStyle(b).position==='fixed'})}
+function wire(b){
+  b.__w=1;b.style.touchAction='none';b.title=(b.title?b.title+' · ':'')+'glisse pour déplacer';
+  var sy=0,st=0,drag=false,down=false;
+  b.addEventListener('pointerdown',function(e){down=true;drag=false;sy=e.clientY;st=b.getBoundingClientRect().top;try{b.setPointerCapture(e.pointerId)}catch(x){}});
+  b.addEventListener('pointermove',function(e){if(!down)return;var dy=e.clientY-sy;if(!drag&&Math.abs(dy)>6)drag=true;if(drag){var t=Math.min(Math.max(60,st+dy),innerHeight-b.offsetHeight-4);b.style.top=t+'px'}});
+  b.addEventListener('pointerup',function(e){if(!down)return;down=false;if(drag){pos[b.id]=parseFloat(b.style.top);try{localStorage.setItem(KEY,JSON.stringify(pos))}catch(x){}moved=Date.now()}try{b.releasePointerCapture(e.pointerId)}catch(x){}});
+}
+function layout(){
+  var t=tabs(),y=92;
+  t.forEach(function(b){if(!b.__w)wire(b)});
+  t.forEach(function(b){
+    if(b.offsetHeight===0)return;
+    var p=pos[b.id];
+    if(p!=null){b.style.top=Math.min(Math.max(60,p),innerHeight-b.offsetHeight-4)+'px'}
+    else{b.style.top=y+'px';y+=b.offsetHeight+8}
+  });
+}
+window.addEventListener('click',function(e){if(Date.now()-moved<400&&e.target.closest&&e.target.closest('button[id$="-tab"]')){e.stopPropagation();e.preventDefault()}},true);
+var raf=0;function sched(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;layout()})}
+new MutationObserver(sched).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+window.addEventListener('resize',sched);
+setTimeout(layout,300);setTimeout(layout,1500);
+})();
+</script>
+</body></html>
