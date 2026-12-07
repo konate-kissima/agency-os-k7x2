@@ -2640,7 +2640,7 @@ function aideHTML(){return aideTabsHTML()+`<div class="card"><h2>Explication de 
 <div style="margin-bottom:8px"><span class="btn primary" style="pointer-events:none">RDV visio <kbd class="kh">1</kbd></span> <span class="btn primary" style="pointer-events:none">RDV tél <kbd class="kh">2</kbd></span> <span class="btn primary" style="pointer-events:none">RDV physique <kbd class="kh">3</kbd></span></div>
 <div><span class="btn" style="pointer-events:none">À rappeler <kbd class="kh">4</kbd></span> <span class="btn" style="pointer-events:none">Sans suite <kbd class="kh">5</kbd></span> <span class="btn" style="pointer-events:none">Pas intéressé <kbd class="kh">6</kbd></span> <span class="btn" style="pointer-events:none">Raccroché <kbd class="kh">7</kbd></span> <span class="btn" style="pointer-events:none">Ne plus appeler <kbd class="kh">8</kbd></span></div></div>
 <p><b>Au clavier (Mac) :</b> tu appuies sur le chiffre ou la lettre, sans souris. Les raccourcis ne marchent pas quand tu écris dans un champ (note, numéro…). <b>Échap</b> ferme un panneau.</p>
-<p><b>⚡ Turbo (touche T) :</b> après Pas répondu, Mauvais n°, Pas intéressé, Raccroché ou Ne plus appeler, la fiche suivante s'appelle toute seule après 3 s (Espace pour annuler). Après un RDV ou un rappel, ça s'arrête : tu reprends à la main. <b>🎧 Deux voix :</b> avec BlackHole installé, ta voix et celle du prospect sont dans le même fichier, rangé dans ton dossier « Appels Instinct » au nom de la personne.</p>
+<p><b>⚡ Turbo (touche T) :</b> après Pas répondu, Mauvais n°, Pas intéressé, Raccroché ou Ne plus appeler, la fiche suivante s'appelle toute seule après 3 s (Espace pour annuler). Après un RDV ou un rappel, ça s'arrête : tu reprends à la main. <b>🎧 Deux voix :</b> en haut-parleur sur ton téléphone, le micro du Mac enregistre ta voix et celle du prospect dans le même fichier, rangé dans ton dossier « Appels Instinct » au nom de la personne.</p>
 <table class="t sm"><thead><tr><th>Bouton</th><th>Quand</th><th>Ce qui se passe ensuite</th></tr></thead><tbody>
 <tr><td><b>RDV visio</b> (1)</td><td>Il accepte une visio où tu présentes l'offre.</td><td>Tu saisis date et heure (et le lien Meet si tu l'as). La fiche passe en RDV et le message de confirmation est prêt.</td></tr>
 <tr><td><b>RDV téléphonique</b> (2)</td><td>Tu fixes un rappel à heure précise (le but : finir en visio ou en physique).</td><td>Une petite carte te prévient 5 minutes avant. Un message de confirmation est prêt.</td></tr>
@@ -3000,7 +3000,18 @@ function recAsk(){
 /* ===== Power Dialer : enregistrement des deux voix (micro + BlackHole) et mode Turbo ===== */
 // Le son de l'appel (Continuité iPhone) sort vers un « Périphérique à sorties multiples » = écouteurs + BlackHole 2ch.
 // On mélange le micro (ta voix) et BlackHole (la voix du prospect) dans un seul fichier.
+/* Enregistrement simple : le téléphone est en haut-parleur, le micro du Mac capte les deux voix (plus de BlackHole). */
+function recLevel(st){try{var AC=window.AudioContext||window.webkitAudioContext,ac=new AC(),an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(st).connect(an);var b=new Uint8Array(an.fftSize),peak=0,n=0;var iv=setInterval(function(){an.getByteTimeDomainData(b);for(var i=0;i<b.length;i++){var x=Math.abs(b[i]-128)/128;if(x>peak)peak=x}n++;if(n>=10||!S.rec.on){clearInterval(iv);try{ac.close()}catch(e){}if(S.rec.on&&peak<0.02){S.rec.msg='⚠️ Aucun son capté : mauvais micro ou micro coupé. Vérifie Réglages Système > Son > Entrée (micro du Mac) et l\'autorisation du micro dans Chrome.';toast(S.rec.msg);render()}}},1000)}catch(e){}}
 async function recStream(){
+  const md=navigator.mediaDevices,bad=/blackhole|multi|aggregate|agr[ée]g|soundflower|loopback|zoom|teams/i;
+  let devs=[];try{const t0=await md.getUserMedia({audio:true});t0.getTracks().forEach(x=>x.stop());devs=await md.enumerateDevices()}catch(e){}
+  const ins=devs.filter(d=>d.kind==='audioinput'&&d.deviceId!=='default'&&d.deviceId!=='communications'&&!bad.test(d.label));
+  const pick=ins.find(d=>/macbook|imac|mac studio|studio display|int[ée]gr|built-in/i.test(d.label))||ins[0];
+  const cs={echoCancellation:false,noiseSuppression:false,autoGainControl:true};let mic=null;
+  if(pick){try{mic=await md.getUserMedia({audio:Object.assign({deviceId:{exact:pick.deviceId}},cs)})}catch(e){}}
+  if(!mic)mic=await md.getUserMedia({audio:cs});
+  S.rec.both=false;S.rec.srcs=[mic];S.rec.ac=null;return mic}
+async function recStreamOld(){
   const md=navigator.mediaDevices;let mic=await md.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
   let devs=[];try{devs=await md.enumerateDevices()}catch(e){}
   const ins=devs.filter(d=>d.kind==='audioinput'),bhD=ins.find(d=>/blackhole/i.test(d.label));
@@ -3041,7 +3052,7 @@ async function recStart(){
     const mr=new MediaRecorder(st);S.rec.chunks=[];S.rec.mr=mr;
     mr.ondataavailable=e=>{if(e.data.size)S.rec.chunks.push(e.data)};
     mr.onstop=()=>{clearTimeout(S.rec.timer);clearTimeout(S.rec.askT);recAskHide();S.rec.on=false;if(S.rec.discard){S.rec.discard=false;recRelease(st);S.rec.chunks=[];render();return}S.call.dur=Math.round((Date.now()-S.rec.t0)/1000);recRelease(st);const bl=new Blob(S.rec.chunks,{type:mr.mimeType||'audio/webm'});if(S.rec.base){S.call.audioFile=S.rec.base;saveLocalAudio(bl,S.rec.base)}recSend(bl,'appel.webm');if(S.rec.afterStop){const rr=S.rec.afterStop;S.rec.afterStop=null;callResult(rr)}};
-    S.rec.t0=Date.now();mr.start(1000);S.rec.on=true;clearTimeout(S.rec.timer);S.rec.timer=setTimeout(recAsk,30*60000);S.rec.msg=(S.rec.both?'🎧 Les deux voix sont enregistrées. ':'⚠️ Seule ta voix est enregistrée (BlackHole non trouvé). ')+'Dis à ton interlocuteur que l\'appel est enregistré.';render();
+    S.rec.t0=Date.now();recLevel(st);mr.start(1000);S.rec.on=true;clearTimeout(S.rec.timer);S.rec.timer=setTimeout(recAsk,30*60000);S.rec.msg='🎙 Enregistrement par le micro du Mac : garde le téléphone en haut-parleur près du Mac. '+'Dis à ton interlocuteur que l\'appel est enregistré.';render();
   }catch(e){S.rec.msg='Micro refusé : autorise-le dans Chrome (cadenas de la barre d\'adresse).';toast(S.rec.msg);render()}
 }
 function saveSnooze(){try{localStorage.setItem('aos_snooze',JSON.stringify(S.snooze))}catch(e){}}
