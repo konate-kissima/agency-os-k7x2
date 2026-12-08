@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const path = require('path'), fs = r
   const r = await pg.evaluate(() => {
     const p2 = x => String(x).padStart(2, '0'), iso = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes());
     const d = new Date(); d.setDate(d.getDate() + 3); d.setHours(14, 30, 0, 0);
-    const base = { id: 'S1', name: 'Dupont Toiture', dirigeant: 'Marc Dupont', phone: '06 12 34 56 78', city: 'Cergy', rating: 4.8, reviews: 63, stage: 'rdv', rdvAt: iso(d), rdvType: 'visio', pts: { objectif: 'il veut signer 5 devis par mois', besoin: 'des chantiers de rénovation de toiture' } };
+    const base = { id: 'S1', name: 'Dupont Toiture', dirigeant: 'Marc Dupont', phone: '06 12 34 56 78', city: 'Cergy', rating: 4.8, reviews: 63, stage: 'rdv', rdvAt: iso(d), rdvType: 'visio', pts: { objectif: 'il veut signer 5 devis par mois', besoin: 'des chantiers de rénovation de toiture', zone: 'Île-de-France' } };
     const plan = smsPlan(base), by = k => plan.find(e => e.kind === k);
     const at = k => { const e = by(k); return e ? new Date(e.send_at) : null };
     const moved = { ...base, rdvAt: iso(new Date(d.getTime() + 86400000)) };
@@ -34,10 +34,10 @@ const { chromium } = require('playwright'); const path = require('path'), fs = r
   ok(r.r3 === r.rdv - 3 * 3600e3 && r.r1 === r.rdv - 3600e3, 'heures 3 h et 1 h calculées depuis l\'heure du RDV');
   ok(Math.abs(r.conf - r.now) < 5000, 'confirmation due tout de suite');
   ok(r.phone === '+33612345678', 'numéro au format international ' + r.phone);
-  ok(/^Bonjour Marc, c'est Kissima\./.test(r.bodies.r24) && r.bodies.r24.includes('14h30') && r.bodies.r24.includes('63 avis à 4.8/5') && r.bodies.r24.includes('signer 5 devis'), 'veille : prénom, heure exacte, avis Google, objectif de la conversation');
-  ok(r.bodies.r3.includes('Cergy') && /aujourd'hui à 14h30/.test(r.bodies.r3), '3 h avant : ville + heure exacte');
-  ok(!/dans une heure|dans 3 h/i.test(r.bodies.r1 + r.bodies.r3) && /14h30/.test(r.bodies.r1) && r.bodies.r1.includes('rénovation de toiture'), '1 h avant : heure exacte, besoin évoqué, jamais « dans une heure »');
-  ok(r.mail.includes('63 avis à 4.8/5') && r.mail.includes('signer 5 devis') && r.mail.includes('14h30') && r.mail.includes('Instinct Agency'), 'mail = mêmes informations que le SMS');
+  ok(/^Bonjour Marc, c'est Kissima\./.test(r.bodies.r24) && r.bodies.r24.includes('14h30') && r.bodies.r24.includes('Avez-vous vu ma vidéo de 2 minutes') && !r.bodies.r24.replace(/https?:\S+/g,'').includes('Cergy'), 'veille : prénom, heure exacte, stratégie, objectif de l\'appel, pas la ville');
+  ok(r.bodies.r3.includes('Pas encore vu ma vidéo') && !r.bodies.r3.replace(/https?:\S+/g,'').includes('Cergy') && /aujourd'hui à 14h30/.test(r.bodies.r3), '3 h avant : contenu de la vidéo + heure exacte');
+  ok(!/dans une heure|dans 3 h/i.test(r.bodies.r1 + r.bodies.r3) && /14h30/.test(r.bodies.r1) && r.bodies.r1.includes('Dernier rappel : ma vidéo'), '1 h avant : heure exacte, pousse vers la vidéo, jamais « dans une heure »');
+  ok(r.mail.includes('ma vidéo de 2 minutes') && r.mail.includes('14h30') && r.mail.includes('Instinct Agency'), 'mail = mêmes informations que le SMS');
   ok(r.idsMoved === 0, 'RDV décalé : nouveaux identifiants (les anciens sont annulés par la synchro)');
   ok(r.confSent === 'r3,r1', 'déjà envoyé à la main : pas de doublon (' + r.confSent + ')');
   ok(r.optout === 0 && r.tel === 0 && r.fixe === 0, 'pas de SMS : refus, RDV téléphonique, fixe');

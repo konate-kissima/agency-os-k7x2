@@ -335,7 +335,7 @@ FIN : fixe le prochain pas avec une date et une heure précises, et note-les dan
 const DEF_OFFER=`MON OFFRE (une seule phrase à savoir dire sans réfléchir)
 
 Pour qui : plombiers et chauffagistes qui veulent plus de chantiers
-Le besoin : plus de demandes de devis régulières, sans dépendre du bouche-à-oreille
+Le besoin : plus de demandes de devis régulières, en complément du bouche-à-oreille
 Le résultat chiffré : 20 demandes de devis en 90 jours (pas de chantiers signés promis)
 Le délai : 90 jours
 Le prix : {prix_pilote} € (50 % à la signature, 50 % à 20 demandes), publicité payée directement à Meta
@@ -627,7 +627,10 @@ function ptsText(p){const k=p.pts||{};if(!k.objectif)return '';let o=toVous(Stri
   return 'Au programme : '+o.charAt(0).toLowerCase()+o.slice(1)+'. '}
 const firstName=p=>String(p.dirigeant||'').trim().split(/\s+/)[0]||'';
 function prepLink(p){const base=(settings().prepUrl||'').trim();if(!base)return '';const lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'');const q=new URLSearchParams();const fn=firstName(p);const cl=t=>{t=String(t||'').trim();return t&&!third(t)?t:''};const k=p.pts||{};if(cl(k.besoin))q.set('a',cl(k.besoin));if(cl(k.objectif))q.set('o',cl(k.objectif));if(fn)q.set('p',fn);if(p.name)q.set('e',p.name);if(p.city)q.set('v',p.city);if(p.rdvAt)q.set('d',String(p.rdvAt).slice(0,16));if(p.id)q.set('i',String(p.id).slice(0,60));if(lien)q.set('l',lien);const o={};['a','o','p','e','v','d','i','l'].forEach(k=>{if(q.get(k))o[k]=q.get(k)});if(o.i&&window.AOS_CONFIG){let h=2166136261,g=5381;const s=o.i;for(let n=0;n<s.length;n++){h^=s.charCodeAt(n);h=Math.imul(h,16777619);g=Math.imul(g,33)^s.charCodeAt(n)}const code=(h>>>0).toString(36)+(g>>>0).toString(36);const sig=JSON.stringify(o);window.__rdvSig=window.__rdvSig||{};if(window.__rdvSig[code]!==sig){window.__rdvSig[code]=sig;try{Promise.resolve(DB.set('settings','rdvl_'+code,o)).catch(()=>{delete window.__rdvSig[code]})}catch(e){delete window.__rdvSig[code]}}return base+'?c='+code}return base+'?'+q.toString()}
-function withVideo(p,t){const base=(settings().prepUrl||'').trim();if(!base||(p.rdvType||'visio')!=='visio'||!t||t.includes(base))return t;return String(t).replace(/\s+$/,'')+`\n\nLien vers votre vidéo de préparation (2 min, 3 questions, puis un bouton pour confirmer et l'ajouter à votre agenda) : ${prepLink(p)}`}
+const vuesOf=p=>(S.vues||[]).filter(v=>v.pid&&v.pid===String(p.id||'').slice(0,60));
+const videoVue=p=>!!S.vues&&vuesOf(p).some(v=>(v.pct||0)>=50);
+const isConfirmed=p=>!!p.rdvOk||vuesOf(p).some(v=>v.confirme);
+function withVideo(p,t){const base=(settings().prepUrl||'').trim();if(!base||(p.rdvType||'visio')!=='visio'||!t||t.includes(base))return t;return String(t).replace(/\s+$/,'')+`\n\nAvant, regardez bien ma vidéo de 2 minutes : elle explique tout ce qui va se passer pendant notre échange (et un bouton pour confirmer s'y trouve) : ${prepLink(p)}\nSi vous ne l'avez pas vue, je vous enverrai quelques rappels pour que l'échange soit fluide.`}
 const kiss=p=>{const f=firstName(p);return f?`Bonjour ${f}, c'est Kissima.`:"Bonjour, c'est Kissima."};
 function valueLine(p,k){
   const ob=(()=>{const t=toVous(String((p.pts||{}).objectif||'').trim().replace(/[.\s]+$/,''));return t&&!third(t)?t.charAt(0).toLowerCase()+t.slice(1):''})();
@@ -648,7 +651,7 @@ function rdvMail(p,kind){
     const su=`${noun==='visio'?'Votre meeting stratégique':'Notre '+noun} du ${jourL} à ${h}`,ai=rdvAiText(p);
     if(ai)return{su,body:withVideo(p,ai)};
     if(p.rdvMoved)return{su:`Notre ${noun} déplacé au ${jourL} à ${h}`,body:withVideo(p,`${hello}\n\nJ'ai déplacé notre ${noun} pour m'adapter à votre emploi du temps, et j'ai bloqué ce nouveau créneau rien que pour vous : ${jourL} à ${h}.\n${where}`).concat(`\n\nJ'espère que vous pourrez être là. Répondez simplement « OK » pour confirmer.\n\nÀ très vite,\n${sign}`)};
-    return{su,body:withVideo(p,`${hello}\n\nJ'ai apprécié notre échange. Je vous confirme notre ${noun==='visio'?'meeting stratégique (45 minutes)':noun} ${jourL} à ${h}.\n${pts?pts+'\n':''}${where}`).concat(`\n\nSi le planning change, répondez simplement à ce mail : on décale sans souci.\n\nÀ très vite,\n${sign}`)}}
+    return{su,body:withVideo(p,`${hello}\n\nJ'ai apprécié notre échange. Je vous confirme notre ${noun==='visio'?'meeting stratégique (45 minutes)':noun} ${jourL} à ${h}.\n${pts?pts+'\n':''}D'ici là, j'étudie ce qui fonctionne déjà sur le marché pour l'adapter à votre activité : l'objectif est de vous ramener des demandes plus qualifiées et plus prévisibles.\n${where}`).concat(`\n\nRépondez « OK » pour confirmer votre place : ce créneau est bloqué pour vous.\n\nÀ très vite,\n${sign}`)}}
   const c=remCore(p,kind==='r2'?'r1':kind),su2=kind==='r24'?`À demain${fn?' '+fn:''} !`:kind==='r3'?`Tout à l'heure à ${h}`:`Rendez-vous à ${h}`;
   return{su:su2,body:`${hello}\n\n${c.head}\n\n${c.perso}\n\n${c.tail}\n\nÀ très vite,\n${sign}`}}
 function rdvMsg(p,kind){
@@ -664,7 +667,7 @@ function rdvMsg(p,kind){
   if(kind==='conf'){
     if(ty==='tel')return `${hi} Comme convenu, je vous appelle ${w}. ${ptsText(p)}Répondez « OK » pour confirmer ce créneau.`;
     if(ty==='physique')return `${hi} Comme convenu, on se retrouve ${w}${lieu}. ${ptsText(p)}Répondez « OK » pour confirmer.`;
-    return withVideo(p,`${kiss(p)} Votre meeting stratégique est calé ${w}, 45 minutes en visio : ${lien}. ${ptsText(p)}D'ici là, je prépare votre diagnostic${p.city?' pour '+p.city:''} : votre zone, vos chantiers visés, le volume de demandes réaliste. Répondez « OK » pour confirmer.`)}
+    return withVideo(p,`${kiss(p)} C'est calé : meeting stratégique ${w}, en visio : ${lien}. Répondez OK pour confirmer votre place : ce créneau est bloqué pour vous.`)}
   if(ty!=='tel'&&kind!=='conf'){const c=remCore(p,kind==='r2'?'r1':kind);return `${ty==='visio'?kiss(p):hi} ${c.head} ${c.perso} ${c.tail}`.replace(/\s+/g,' ').trim()}
   const jour=kind==='r24'?'demain':'aujourd\'hui',fin=jour==='demain'?'À demain !':'À tout à l\'heure !';
   if(ty==='physique')return `${hi} Petit rappel : notre rendez-vous ${jour} à ${h}${lieu}. ${fin}`;
@@ -852,22 +855,23 @@ function presDrawer(){
 // ===== Texte commun SMS + mail + WhatsApp des rappels : heures exactes (jamais « dans une heure »), personnalisé avec la fiche et les échanges =====
 function persoLine(p,kind){
   const cl=t=>{t=toVous(String(t||'').trim().replace(/[.\s]+$/,''));return t&&!third(t)?t.charAt(0).toLowerCase()+t.slice(1):''};
-  const k=p.pts||{},ob=cl(k.objectif),be=cl(k.besoin),rt=p.rating&&p.reviews?`${p.reviews} avis à ${p.rating}/5`:'',v=p.city?' à '+p.city:'';
-  if(kind==='r24'){const a=[];
-    if(rt)a.push(`J'ai regardé ${p.name} : ${rt}, c'est exactement ce qui rassure un client qui compare.`);
-    if(ob)a.push(`On partira de votre objectif : ${ob}.`);else if(be)a.push(`On partira de ce que vous m'avez dit : ${be}.`);
-    return a.length?a.join(' '):valueLine(p,'r24').trim()}
-  if(kind==='r3')return `En sortie de meeting, vous saurez trois choses : si c'est faisable${v}, le volume de demandes à viser, et le budget publicitaire réaliste.${ob?` On l'abordera sous l'angle de votre objectif : ${ob}.`:''}`;
-  return `Ayez sous la main un chantier type et vos disponibilités des prochaines semaines : on gagnera du temps.${be?` On parlera de ${be}.`:''}`}
+  const k=p.pts||{},ob=cl(k.objectif),be=cl(k.besoin),zone=String(k.zone||'').trim().replace(/[.\s]+$/,'');
+  const inf=ob.replace(/^vous (voulez|souhaitez|aimeriez|voudriez|cherchez à|cherchez) /i,''),pour=ob?(inf!==ob?`pour ${inf}`:`pour votre objectif (${ob})`):'pour développer votre activité';
+  const za=zone?` (${zone})`:'',zd=zone?`, dans votre zone (${zone})`:'';
+  if(kind==='r24')return `Notre stratégie : des demandes de devis filtrées (vrai projet, budget${zone?`, ${zone}`:', votre zone'}), des publicités à votre nom, chaque demande visible dès son arrivée. Demain, je vous montre comment l'appliquer à ${be||'votre activité'} pour signer un maximum de devis, en complément du bouche-à-oreille.`;
+  if(kind==='r3')return `Pour bâtir votre plan, j'ai regardé ce qui fonctionne déjà chez des artisans qui reçoivent des demandes régulières, et je l'ai transposé dans notre stratégie. Je vous montre ce qui s'applique chez vous.`;
+  return `Vous repartez avec le volume de demandes réaliste, le budget pub à prévoir et une décision claire, sans pression. Ce meeting est offert.`}
 function remCore(p,kind){
   const ty=p.rdvType||'visio',d=new Date(p.rdvAt),h=pad(d.getHours())+'h'+pad(d.getMinutes());
   const jourL=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]');
-  const what=ty==='physique'?'rendez-vous':'meeting stratégique',day=kind==='r24'?`demain (${jourL})`:"aujourd'hui";
-  const where=ty==='physique'?(p.rdvPlace?'à '+p.rdvPlace:'sur place'):`en visio (45 minutes) : ${lien}`;
+  const what=ty==='physique'?'rendez-vous':'meeting',day=kind==='r24'?'demain':"aujourd'hui";
+  const where=ty==='physique'?(p.rdvPlace?'à '+p.rdvPlace:'sur place'):`en visio : ${lien}`;
   const head=`Notre ${what} est ${day} à ${h}, ${where}.`;
-  const tail=kind==='r24'?(p.rdvOk?'Votre créneau est confirmé. ':'')+'Un imprévu ? Répondez DÉCALER, on prend un autre créneau.':kind==='r3'?(p.rdvOk?'À tout à l\'heure !':'Répondez OK pour confirmer votre présence.'):'Sur chantier ? Répondez DÉCALER ou prévenez-moi d\'un mot.';
-  return{head,perso:persoLine(p,kind),tail}}
+  const okc=isConfirmed(p),base=(settings().prepUrl||'').trim(),vis=ty!=='tel'&&ty!=='physique'&&base,seen=videoVue(p),pl=vis?prepLink(p):'';
+  const hook=vis&&!seen?(kind==='r24'?`J'ai préparé votre dossier. Avez-vous vu ma vidéo de 2 minutes ? Elle présente notre stratégie pour vous amener des demandes de devis qualifiées, en complément du bouche-à-oreille : ${pl}`:kind==='r3'?`Pas encore vu ma vidéo de 2 minutes ? Elle montre ce qu'on a repéré qui fonctionne déjà, adapté à votre activité : ${pl}`:`Dernier rappel : ma vidéo de 2 minutes, à voir avant ${h}. Vous saurez exactement ce que je vais vous montrer : ${pl}`):'';
+  const tail=okc?(kind==='r1'?'À tout à l\'heure !':kind==='r24'?'Votre créneau est confirmé, à demain !':'Votre créneau est confirmé, à tout à l\'heure !'):(kind==='r24'?'Ce créneau est bloqué pour vous : répondez OK pour confirmer votre place et ne pas le perdre.':'Répondez OK pour garder votre place.');
+  return{head,perso:hook||persoLine(p,kind),tail}}
 
 // ===== File d'envoi SMS (iPhone) : un SMS par rappel, heure d'envoi calculée depuis l'heure du RDV =====
 // L'iPhone passe toutes les 30 min et envoie tout ce qui est dû dans les 30 min suivantes : toujours en avance, jamais en retard.
@@ -891,6 +895,7 @@ let smsBusy=false;
 async function smsSync(){
   if(!smsOn()||!S.loaded||smsBusy)return;smsBusy=true;
   try{
+    if(!S.vues||Date.now()-(S._vt||0)>300000){S._vt=Date.now();const r=await DB.sb.from('rdv_vues').select('*');if(!r.error)S.vues=r.data||[]}
     const want=new Map();(S.prospects||[]).forEach(p=>smsPlan(p).forEach(e=>want.set(e.id,e)));
     const have=new Map((S.sms||[]).map(r=>[r.id,r])),sb=DB.sb,fresh=[],ups=[],drop=[];
     want.forEach(e=>{const r=have.get(e.id);
@@ -1124,7 +1129,7 @@ function appelsHTML(){
   let cur=forced||(S.call.pid?byId(S.call.pid):null);
   if(!forced&&(!cur||!Q.some(x=>x.id===cur.id)))cur=Q[0]||null;
   if(cur&&S.call.pid!==cur.id&&S.rec&&S.rec.on&&S.rec.mr&&S.rec.mr.state!=='inactive'){S.rec.discard=true;S.rec.mr.stop();S.rec.on=false;toast('Enregistrement de la fiche précédente arrêté (non utilisé).')}
-  if(cur&&S.call.pid!==cur.id){S.call.pid=cur.id;S.call.sstep=0;S.call.note='';S.call.auto='';S.call.obj='—';S.call.obj2='';S.call.audio='';S.call.rdvAt='';S.call.date='';S.call.time='';S.call.step='';S.call.panel='';S.call.transcript='';S.call.audioPath='';S.call.audioFile='';S.call.pt1='';S.call.pt2='';S.call.pt3='';S.call.place='';S.call.link='';S.call.dur=0;S.call.hold='';S.call.holdCall='';if(S.turbo&&S.call.autoNext){S.call.autoNext=false;setTimeout(turboArm,60)}}
+  if(cur&&S.call.pid!==cur.id){S.call.pid=cur.id;S.call.sstep=0;S.call.note='';S.call.auto='';S.call.obj='—';S.call.obj2='';S.call.audio='';S.call.rdvAt='';S.call.date='';S.call.time='';S.call.step='';S.call.panel='';S.call.transcript='';S.call.audioPath='';S.call.audioFile='';S.call.pt1='';S.call.pt2='';S.call.pt3='';S.call.pt4='';S.call.place='';S.call.link='';S.call.dur=0;S.call.hold='';S.call.holdCall='';if(S.turbo&&S.call.autoNext){S.call.autoNext=false;setTimeout(turboArm,60)}}
   if(!cur)S.call.pid='';
   const ang=S.call.angle||sc.angle;
   const gc=goals().conv,zc=zoneOf(st.conv,gc[0],Math.round(gc[0]/2));
@@ -1141,11 +1146,11 @@ function appelsHTML(){
   const rb=k=>{const [,l,c,t]=RES_BY[k];const pn=['rdvv','rdvt','rdvp','rap','no'].includes(k),on=pn&&S.call.panel===k;return `<button class="btn ${c}" data-act="${pn?'callpanel':'callres'}" data-r="${k}" title="${esc(t||'')}"${on?' style="outline:2px solid #b8892b"':''}>${l}<kbd class="kh">${KH[k]||''}</kbd></button>`};
   const inp=(id,lab,val,ph)=>`<div style="min-width:0"><label class="f" for="${id}">${lab}</label><input id="${id}" style="width:100%" placeholder="${esc(ph||'')}" value="${esc(val||'')}"></div>`;
   const pnl=S.call.panel,isPop=pnl==='no'||pnl==='rap',pbox=isPop?'<div class="popbg" data-act="popbg"><div class="card pop" role="dialog" aria-modal="true">':'<div class="card" style="border:2px solid #b8892b;margin:8px 0">',pcancel='<button class="btn sm" data-act="callpanel" data-r="">Annuler</button>';
-  const ptsFilled=!!(S.call.pt1||S.call.pt2||S.call.pt3);
+  const ptsFilled=!!(S.call.pt1||S.call.pt2||S.call.pt3||S.call.pt4);
   const pnlHTML=pnl==='rdvv'||pnl==='rdvt'||pnl==='rdvp'?`${pbox}<b>${pnl==='rdvp'?'RDV physique':pnl==='rdvt'?'RDV téléphonique':'RDV visio'}</b>
    <div class="cfields"><div><label class="f" for="cr">Date et heure</label><input type="datetime-local" id="cr" step="900" value="${esc(S.call.rdvAt)}"></div>${pnl==='rdvp'?inp('cl','Lieu',S.call.place,'Adresse'):pnl==='rdvt'?'':inp('cv','Lien visio (facultatif : ton lien Meet par défaut)',S.call.link,settings().meetLink||'https://meet.google.com/…')}${pnl!=='rdvt'?inp('cem','Email du contact (pour les rappels)',(byId(S.call.pid)||{}).email||'','prenom@entreprise.fr'):''}</div>
    ${dtChips('cr')}
-   <details class="sm" style="margin:6px 0"${ptsFilled?' open':''}><summary><b>Points évoqués</b> <span class="muted">${ptsFilled?'(repris du résumé de l\'appel, modifie si besoin)':'(facultatif, repris dans la confirmation)'}</span></summary><div class="cfields" style="grid-template-columns:1fr">${inp('pt1','Leur activité ou besoin',S.call.pt1,'ex. pompes à chaleur, rénovation')}${inp('pt2','Leur objectif',S.call.pt2,'ex. recevoir plus de demandes de devis qualifiées')}${inp('pt3','Point sensible',S.call.pt3,'ex. garder leur marge')}</div></details>
+   <details class="sm" style="margin:6px 0"${ptsFilled?' open':''}><summary><b>Points évoqués</b> <span class="muted">${ptsFilled?'(repris du résumé de l\'appel, modifie si besoin)':'(facultatif, repris dans la confirmation)'}</span></summary><div class="cfields" style="grid-template-columns:1fr">${inp('pt1','Leur activité ou besoin',S.call.pt1,'ex. pompes à chaleur, rénovation')}${inp('pt2','Leur objectif',S.call.pt2,'ex. recevoir plus de demandes de devis qualifiées')}${inp('pt4','Zone où ils interviennent',S.call.pt4,'ex. Île-de-France, toute la France, 78 + 95')}${inp('pt3','Point sensible',S.call.pt3,'ex. garder leur marge')}</div></details>
    <div class="row" style="gap:6px"><button class="btn primary" data-act="callres" data-r="${pnl}">Enregistrer le RDV</button>${pcancel}</div></div>`
    :pnl==='rap'?`${pbox}<b>À rappeler</b> <span class="muted sm">un clic programme le rappel (sans heure)</span>
    <div class="chips2">${RAPQ.map(([k,l],i)=>`<button class="btn chip2" data-act="rapquick" data-k="${k}"><kbd>${i+1}</kbd>${l}</button>`).join('')}</div>
@@ -1209,7 +1214,7 @@ async function callResult(r){
   const auto=V('ca2','auto').trim(),note=V('cn','note'),obj=(V('co','obj','—')||'—').trim()||'—',audio=V('ca','audio'),informed=!!($('#ci')?$('#ci').checked:S.call.informed);
   const hasDate=!!V('cd','date'),date=V('cd','date')||workday(r==='ans'?3:2),ntime=V('ct','time')||'',rdvAt=V('cr','rdvAt');
   const place=V('cl','place').trim(),link=V('cv','link').trim()||((r==='rdvv'||r==='rdv')?(settings().meetLink||''):'');
-  const pts={besoin:V('pt1','pt1').trim(),objectif:V('pt2','pt2').trim(),sensible:V('pt3','pt3').trim()};
+  const pts={besoin:V('pt1','pt1').trim(),objectif:V('pt2','pt2').trim(),sensible:V('pt3','pt3').trim(),zone:V('pt4','pt4').trim()};
   if(r==='rap'&&!hasDate){toast('Choisis la date du rappel (champ « Rappel le »).');return}
   if(isRdvRes(r)&&!rdvAt){toast('Renseigne la date et l\'heure du RDV.');return}
   if(r==='rdvp'&&!place){toast('Indique le lieu du rendez-vous physique.');return}
@@ -3244,10 +3249,10 @@ document.addEventListener('click',async e=>{
   if(a==='rem-open'){S.remind={id:b.dataset.id,k:b.dataset.k};S.tab='appels';render();window.scrollTo(0,0);return}
   if(a==='remdone'){const p=byId(b.dataset.id),rk=REM_K[b.dataset.k]||REM_K.r2,k=rk.f;if(p){p[k]=true;DB.update('prospects',p.id,{[k]:true});logEv(p,'msg','Rappel RDV ('+rk.l+') préparé')}S.remind=null;if(b.tagName==='BUTTON'){render()}else setTimeout(render,50);return}
   if(a==='rdv-tenu'||a==='rdv-abs'){const p=byId(b.dataset.id);if(p){const ty0=RDV_T[p.rdvType||'visio'];const patch=a==='rdv-tenu'?{rdvShow:'tenu',stage:'rdv_fait'}:{rdvShow:'absent',stage:'contacte',nextDate:workday(1),nextTime:'10:00',rdvType:''};await guard(()=>DB.update('prospects',p.id,patch));Object.assign(p,patch);logEv(p,'rdv','RDV '+ty0+(a==='rdv-tenu'?' tenu':' : absent'));toast(a==='rdv-tenu'?'RDV tenu enregistré.':'Absence enregistrée : rappel prévu demain à 10 h.');if(a==='rdv-abs'){(p.rdvs=p.rdvs||[]).length||(p.rdvs=[{type:p.rdvType||'visio',at:p.rdvAt,show:'absent'}]);absOpen(p)}else render()}return}
-  if(a==='al-open'){const id=b.dataset.id;S.snooze[id]=Date.now()+10*60000;S.tab='appels';S.call.open=id;S.call.pid=id;S.call.q='';S.call.note='';S.call.auto='';S.call.obj='—';S.call.obj2='';S.call.audio='';S.call.rdvAt='';S.call.date='';S.call.time='';S.call.step='';S.call.panel='';S.call.transcript='';S.call.audioPath='';S.call.audioFile='';S.call.pt1='';S.call.pt2='';S.call.pt3='';S.call.place='';S.call.link='';S.call.dur=0;alarmCheck();render();window.scrollTo(0,0);return}
+  if(a==='al-open'){const id=b.dataset.id;S.snooze[id]=Date.now()+10*60000;S.tab='appels';S.call.open=id;S.call.pid=id;S.call.q='';S.call.note='';S.call.auto='';S.call.obj='—';S.call.obj2='';S.call.audio='';S.call.rdvAt='';S.call.date='';S.call.time='';S.call.step='';S.call.panel='';S.call.transcript='';S.call.audioPath='';S.call.audioFile='';S.call.pt1='';S.call.pt2='';S.call.pt3='';S.call.pt4='';S.call.place='';S.call.link='';S.call.dur=0;alarmCheck();render();window.scrollTo(0,0);return}
   if(a==='copysms'){const t=b.dataset.m||'';const done=()=>toast('SMS copié. Colle-le dans Onoff (iPhone).');try{navigator.clipboard.writeText(t).then(done,()=>toast('Copie impossible.'))}catch(e){toast('Copie impossible.')}}
   if(a==='copynum'){const n=b.dataset.n||'';const done=()=>toast('Numéro copié : '+n+'. Colle-le dans ton application d\'appel.');try{navigator.clipboard.writeText(n).then(done,()=>{const t=document.createElement('textarea');t.value=n;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove();done()})}catch(e){done()}}
-  else if(a==='callopen'){S.call.open=b.dataset.id;S.call.pid=b.dataset.id;S.call.q='';S.call.note='';S.call.auto='';S.call.obj='—';S.call.obj2='';S.call.audio='';S.call.rdvAt='';S.call.date='';S.call.time='';S.call.step='';S.call.panel='';S.call.transcript='';S.call.audioPath='';S.call.audioFile='';S.call.pt1='';S.call.pt2='';S.call.pt3='';S.call.place='';S.call.link='';S.call.dur=0;render();window.scrollTo(0,0)}
+  else if(a==='callopen'){S.call.open=b.dataset.id;S.call.pid=b.dataset.id;S.call.q='';S.call.note='';S.call.auto='';S.call.obj='—';S.call.obj2='';S.call.audio='';S.call.rdvAt='';S.call.date='';S.call.time='';S.call.step='';S.call.panel='';S.call.transcript='';S.call.audioPath='';S.call.audioFile='';S.call.pt1='';S.call.pt2='';S.call.pt3='';S.call.pt4='';S.call.place='';S.call.link='';S.call.dur=0;render();window.scrollTo(0,0)}
   else if(a==='callclose'){S.call.open='';S.call.pid='';render()}
   else if(a==='chal-ok'){S.chal=false;try{localStorage.setItem('aos_chal',today())}catch(e){}S.tab='appels';render()}
   else if(a==='tab'){S.tab=b.dataset.v;render()}
@@ -3274,7 +3279,7 @@ document.addEventListener('click',async e=>{
   else if(a==='ct-add')addContent();
   else if(a==='calundo'){const u=S.undo;if(!u)return;const p=byId(u.pid);if(!p){S.undo=null;render();return}
     const ok=await guard(async()=>{await DB.update('prospects',p.id,u.prev);await DB.del('calls',u.callId)});
-    if(ok){Object.assign(p,u.prev);S.calls=S.calls.filter(c=>c.id!==u.callId);S.undo=null;S.lastRes='';S.lastNR='';S.call.skip=S.call.skip.filter(x=>x!==p.id);S.call.open=p.id;S.call.pid=p.id;S.call.q='';S.call.note=u.note;S.call.auto=u.auto;S.call.obj='—';S.call.obj2='';S.call.audio='';S.call.rdvAt='';S.call.date='';S.call.time='';S.call.step='ans';S.call.panel='';S.call.transcript='';S.call.audioPath='';S.call.audioFile='';S.call.pt1='';S.call.pt2='';S.call.pt3='';S.call.place='';S.call.link='';S.call.dur=0;toast('Appel annulé : note maintenant la vraie réponse.');render();window.scrollTo(0,0)}return}
+    if(ok){Object.assign(p,u.prev);S.calls=S.calls.filter(c=>c.id!==u.callId);S.undo=null;S.lastRes='';S.lastNR='';S.call.skip=S.call.skip.filter(x=>x!==p.id);S.call.open=p.id;S.call.pid=p.id;S.call.q='';S.call.note=u.note;S.call.auto=u.auto;S.call.obj='—';S.call.obj2='';S.call.audio='';S.call.rdvAt='';S.call.date='';S.call.time='';S.call.step='ans';S.call.panel='';S.call.transcript='';S.call.audioPath='';S.call.audioFile='';S.call.pt1='';S.call.pt2='';S.call.pt3='';S.call.pt4='';S.call.place='';S.call.link='';S.call.dur=0;toast('Appel annulé : note maintenant la vraie réponse.');render();window.scrollTo(0,0)}return}
   else if(a==='callskip'){if(S.call.pid&&!S.call.open){S.call.skip.push(S.call.pid);try{localStorage.setItem('aos_skip_'+today(),JSON.stringify(S.call.skip))}catch(e){}}S.call.pid='';S.call.open='';render()}
   else if(a==='open')openProspect(b.dataset.id);
   else if(a==='close')$('#dlg').close();
@@ -3330,7 +3335,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.i
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='waq'){S.call.waq=t.value;const r=$('#wares');if(r)r.innerHTML=waList(t.value);return}
-  const SCK={cl:'place',cv:'link',pt1:'pt1',pt2:'pt2',pt3:'pt3',cd:'date',ct:'time',cr:'rdvAt',co:'obj',ca2:'auto',cphone:'ephone',cphlab:'elab',cphone2:'aphone',cphlab2:'alab'};
+  const SCK={cl:'place',cv:'link',pt1:'pt1',pt2:'pt2',pt3:'pt3',pt4:'pt4',cd:'date',ct:'time',cr:'rdvAt',co:'obj',ca2:'auto',cphone:'ephone',cphlab:'elab',cphone2:'aphone',cphlab2:'alab'};
   if(SCK[t.id]){S.call[SCK[t.id]]=t.value;return}
   if(t.id==='presnrbox'){const pp=S.presNr&&byId(S.presNr);if(pp){S.presNrTxt=t.value;const bx=$('#presnrbtns');if(bx)bx.innerHTML=msgButtons(pp,t.value,'data-act="presnr-done"')+'<button class="btn sm" data-act="presnr-done">OK, fait / ignorer</button>'}return}
   if(t.id==='absmsgbox'){const pp=S.abs&&byId(S.abs);if(pp){S.absTxt=t.value;const bx=$('#absbtns');if(bx)bx.innerHTML=msgButtons(pp,t.value,'data-act="absdone"')+'<button class="btn sm" data-act="absdone">OK, fait / ignorer</button>'}return}
