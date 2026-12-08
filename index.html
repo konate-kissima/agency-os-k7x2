@@ -870,7 +870,7 @@ function remCore(p,kind){
   const head=`Notre ${what} est ${day} à ${h}, ${where}.`;
   const okc=isConfirmed(p),base=(settings().prepUrl||'').trim(),vis=ty!=='tel'&&ty!=='physique'&&base,seen=videoVue(p),pl=vis?prepLink(p):'';
   const hook=vis&&!seen?(kind==='r24'?`J'ai préparé votre dossier. Avez-vous vu ma vidéo de 2 minutes ? Elle présente notre stratégie pour vous amener des demandes de devis qualifiées, en complément du bouche-à-oreille : ${pl}`:kind==='r3'?`Pas encore vu ma vidéo de 2 minutes ? Elle montre ce qu'on a repéré qui fonctionne déjà, adapté à votre activité : ${pl}`:`Dernier rappel : ma vidéo de 2 minutes, à voir avant ${h}. Vous saurez exactement ce que je vais vous montrer : ${pl}`):'';
-  const tail=okc?(kind==='r1'?'À tout à l\'heure !':kind==='r24'?'Votre créneau est confirmé, à demain !':'Votre créneau est confirmé, à tout à l\'heure !'):(kind==='r24'?'Ce créneau est bloqué pour vous : répondez OK pour confirmer votre place et ne pas le perdre.':'Répondez OK pour garder votre place.');
+  const tail=okc?(kind==='r1'?'À tout à l\'heure !':kind==='r24'?'Votre créneau est confirmé, à demain !':'Votre créneau est confirmé, à tout à l\'heure !'):(kind==='r24'?'Ce créneau est bloqué pour vous : répondez OK pour confirmer votre place et ne pas le perdre.':kind==='r1'?'Sans réponse de votre part, je libère ce créneau pour un autre artisan.':'Répondez OK pour garder votre place.');
   return{head,perso:hook||persoLine(p,kind),tail}}
 
 // ===== File d'envoi SMS (iPhone) : un SMS par rappel, heure d'envoi calculée depuis l'heure du RDV =====
@@ -892,10 +892,25 @@ function smsPlan(p,now){
 const smsOn=()=>DB&&DB.mode==='cloud'&&DB.sb&&S.user;
 async function smsLoad(){if(!smsOn())return;const {data,error}=await DB.sb.from('sms_file').select('*').order('send_at');if(!error){S.sms=data||[];smsPaint()}}
 let smsBusy=false;
+// Règle d'annulation : le rappel « 1 h avant » est parti depuis 15 min, ni confirmation ni vidéo vue → le RDV est annulé (compté absent, rappel demain 10 h)
+async function autoCancel(){
+  if(!S.vues)return;const now=Date.now();
+  for(const p of (S.prospects||[])){
+    if(p.stage!=='rdv'||!p.rdvAt||p.optout||p.rdvShow==='tenu'||p.rdvShow==='absent'||(p.rdvType||'visio')==='tel')continue;
+    const rdv=new Date(p.rdvAt).getTime();if(isNaN(rdv)||rdv<now+10*60e3||rdv>now+75*60e3)continue;
+    if(isConfirmed(p)||videoVue(p))continue;
+    const r1=(S.sms||[]).find(r=>r.id===p.id+'|'+p.rdvAt+'|r1');
+    if(!r1||r1.status!=='envoye'||!r1.sent_at||now-new Date(r1.sent_at).getTime()<15*60e3)continue;
+    const ty0=RDV_T[p.rdvType||'visio'],ty1=p.rdvType||'visio';
+    const patch={rdvShow:'absent',stage:'contacte',nextDate:workday(1),nextTime:'10:00',rdvType:''};
+    try{if(!await guard(()=>DB.update('prospects',p.id,patch)))continue;const at0=p.rdvAt;Object.assign(p,patch);(p.rdvs=p.rdvs||[]).length||(p.rdvs=[{type:ty1,at:at0,show:'absent'}]);
+      await logEv(p,'rdv','RDV '+ty0+' annulé automatiquement : ni confirmation ni vidéo vue 1 h avant');toast('RDV de '+p.name+' annulé : pas de confirmation ni vidéo vue.');render()}catch(e){}
+  }}
 async function smsSync(){
   if(!smsOn()||!S.loaded||smsBusy)return;smsBusy=true;
   try{
     if(!S.vues||Date.now()-(S._vt||0)>300000){S._vt=Date.now();const r=await DB.sb.from('rdv_vues').select('*');if(!r.error)S.vues=r.data||[]}
+    await autoCancel();
     const want=new Map();(S.prospects||[]).forEach(p=>smsPlan(p).forEach(e=>want.set(e.id,e)));
     const have=new Map((S.sms||[]).map(r=>[r.id,r])),sb=DB.sb,fresh=[],ups=[],drop=[];
     want.forEach(e=>{const r=have.get(e.id);
