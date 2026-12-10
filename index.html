@@ -586,11 +586,13 @@ function callQueue(){
   const dead=new Set(S.prospects.filter(q=>q.stage==='perdu'||q.stage==='stop'||q.optout).map(q=>phoneKey(q.phone)).filter(Boolean));
   const ageB=p=>{if(p.stage!=='a_contacter')return 0;const a=ageYears(p);return a===null?1:a<5?0:a<10?1:2};
   return S.prospects.filter(p=>!p.optout&&hasPhone(p.phone)&&!sk.includes(p.id)&&!mailWaiting(p)&&!(p.stage==='a_contacter'&&dead.has(phoneKey(p.phone)))&&!resting(p)&&(p.stage==='a_contacter'||(p.stage==='contacte'&&(!p.nextDate||p.nextDate<=t))||(mailBack(p)&&p.stage!=='stop'))&&!notYet(p)
-    &&!(p.stage==='contacte'&&p.rdvAt&&!p.rdvShow&&(p.rdvType||'visio')!=='tel')
+    &&!(p.stage==='contacte'&&p.rdvAt&&!p.rdvShow&&(rtype(p))!=='tel')
     &&(mob==='all'||(mob==='fixe'&&!isMobile(p.phone))||(mob==='mobile'&&isMobile(p.phone))))
    .sort((a,b)=>rank(a)-rank(b)||ageB(a)-ageB(b)||(+isMobile(b.phone)-+isMobile(a.phone))||(a.stage==='contacte'&&b.stage==='contacte'?String(a.nextDate||'').localeCompare(String(b.nextDate||'')):0)||(+b.score||0)-(+a.score||0)||(+b.reviews||0)-(+a.reviews||0)||String(a.name).localeCompare(String(b.name)));
 }
 function callsOf(pid){return S.calls.filter(c=>c.prospectId===pid)}
+// type réel du RDV : celui enregistré, sinon celui du dernier appel qui a pris un RDV (jamais « visio » par défaut si c'était un RDV téléphonique)
+function rtype(p){if(p.rdvType)return p.rdvType;const c=callsOf(p.id).filter(c=>isRdvRes(c.result)&&c.rdvType).sort((a,b)=>String(a.t).localeCompare(String(b.t))).pop();return c?c.rdvType:'visio'}
 // Repos : une fiche appelée 2 fois sans réponse (ou répondeur) ne revient pas avant REST_DAYS jours, pour laisser la place aux nouvelles fiches
 const REST_DAYS=3;
 const NOANS=['nr','rep'];
@@ -630,7 +632,7 @@ function prepLink(p){const base=(settings().prepUrl||'').trim();if(!base)return 
 const vuesOf=p=>(S.vues||[]).filter(v=>v.pid&&v.pid===String(p.id||'').slice(0,60));
 const videoVue=p=>!!S.vues&&vuesOf(p).some(v=>(v.pct||0)>=50);
 const isConfirmed=p=>!!p.rdvOk||vuesOf(p).some(v=>v.confirme);
-function withVideo(p,t){const base=(settings().prepUrl||'').trim();if(!base||(p.rdvType||'visio')!=='visio'||!t||t.includes(base))return t;return String(t).replace(/\s+$/,'')+`\n\nAvant, regardez bien ma vidéo de 2 minutes : elle explique tout ce qui va se passer pendant notre échange (et un bouton pour confirmer s'y trouve) : ${prepLink(p)}\nSi vous ne l'avez pas vue, je vous enverrai quelques rappels pour que l'échange soit fluide.`}
+function withVideo(p,t){const base=(settings().prepUrl||'').trim();if(!base||(rtype(p))!=='visio'||!t||t.includes(base))return t;return String(t).replace(/\s+$/,'')+`\n\nAvant, regardez bien ma vidéo de 2 minutes : elle explique tout ce qui va se passer pendant notre échange (et un bouton pour confirmer s'y trouve) : ${prepLink(p)}\nSi vous ne l'avez pas vue, je vous enverrai quelques rappels pour que l'échange soit fluide.`}
 const kiss=p=>{const f=firstName(p);return f?`Bonjour ${f}, c'est Kissima.`:"Bonjour, c'est Kissima."};
 function valueLine(p,k){
   const ob=(()=>{const t=toVous(String((p.pts||{}).objectif||'').trim().replace(/[.\s]+$/,''));return t&&!third(t)?t.charAt(0).toLowerCase()+t.slice(1):''})();
@@ -641,7 +643,7 @@ function valueLine(p,k){
   return ''}
 // Mails de présence (style chaleureux) : confirmation, veille, 3 h avant, 1 h avant
 function rdvMail(p,kind){
-  const ty=p.rdvType||'visio',fn=firstName(p),d=new Date(p.rdvAt),h=pad(d.getHours())+'h'+pad(d.getMinutes());
+  const ty=rtype(p),fn=firstName(p),d=new Date(p.rdvAt),h=pad(d.getHours())+'h'+pad(d.getMinutes());
   const jourL=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]'),lieu=p.rdvPlace||'';
   const hello=fn?`Bonjour ${fn},`:'Bonjour,',sign='Kissima Konaté\nInstinct Agency',noun=ty==='physique'?'rendez-vous':'visio';
@@ -655,7 +657,7 @@ function rdvMail(p,kind){
   const c=remCore(p,kind==='r2'?'r1':kind),su2=kind==='r24'?`À demain${fn?' '+fn:''} !`:kind==='r3'?`Tout à l'heure à ${h}`:`Rendez-vous à ${h}`;
   return{su:su2,body:`${hello}\n\n${c.head}\n\n${c.perso}\n\n${c.tail}\n\nÀ très vite,\n${sign}`}}
 function rdvMsg(p,kind){
-  const ty=p.rdvType||'visio',n=greetName(p),w=rdvWhen(p),d=new Date(p.rdvAt),h=pad(d.getHours())+'h'+pad(d.getMinutes());
+  const ty=rtype(p),n=greetName(p),w=rdvWhen(p),d=new Date(p.rdvAt),h=pad(d.getHours())+'h'+pad(d.getMinutes());
   const lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]'),lieu=p.rdvPlace?' à '+p.rdvPlace:'';
   const hi=`Bonjour${n}, ${SIGN}.`;
   if(kind==='conf'&&p.rdvMoved){
@@ -712,10 +714,10 @@ async function genRdvMsg(pid,tr,ty,rdvAt,place,link){
 }
 const AGENDA_EMAIL='kissima.closing@gmail.com';
 function rdvGcal(p){
-  const ty=p.rdvType||'visio';if(!p.rdvAt)return '';
+  const ty=rtype(p);if(!p.rdvAt)return '';
   const d=new Date(p.rdvAt),dur=ty==='tel'?30:45,e=new Date(d.getTime()+dur*60000),title=ty==='physique'?'Rendez-vous avec ':ty==='tel'?'Appel avec ':'Meeting stratégique avec Kissima · ';
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title+p.name)+'&dates='+icsDate(d)+'/'+icsDate(e)+'&ctz=Europe/Paris&details='+encodeURIComponent(ty==='physique'?'Rendez-vous.':'Meeting stratégique en visio, environ 45 minutes.')+(ty==='physique'&&p.rdvPlace?'&location='+encodeURIComponent(p.rdvPlace):'')+(p.email?'&add='+encodeURIComponent(p.email):'')+'&authuser='+encodeURIComponent((settings().agendaEmail||AGENDA_EMAIL))}
-const ty0=p=>p.rdvType||'visio';
+const ty0=p=>rtype(p);
 function rdvPendingAll(){const now=new Date();return (S.prospects||[]).filter(x=>x.stage==='rdv'&&x.rdvAt&&!x.rdvConfSent&&!x.optout&&(()=>{const d=new Date(x.rdvAt);return d>now&&d-now<72*36e5})()).sort((a,b)=>String(a.rdvAt).localeCompare(String(b.rdvAt)))}
 function relLabel(rd){const T=today();if(rd===T)return "aujourd'hui";if(rd===addDays(T,1))return 'demain';return new Date(rd+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}
 // Adapte les mots relatifs d'un message rédigé un autre jour (demain, ce matin, ce soir...) au jour où il est envoyé
@@ -730,7 +732,7 @@ function adaptRel(p,t){const w=dayOf(p.rdvMsgAt||p.lastCall||''),T=today(),rd=St
   return o}
 function rdvAiText(p){const t=p.rdvMsgAI&&p.rdvMsgFor===p.rdvAt&&!/^(Message indisponible|La clé Groq|Transcription absente)/.test(p.rdvMsgAI)?p.rdvMsgAI:'';return t?adaptRel(p,t):''}
 function rdvBrief(p){
-  const n=String(p.dirigeant||'').trim().split(/\s+/)[0],ty=p.rdvType||'visio',w=rdvWhen(p);
+  const n=String(p.dirigeant||'').trim().split(/\s+/)[0],ty=rtype(p),w=rdvWhen(p);
   const lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]');
   const ai=rdvAiText(p);
   const pts=ai?ai.split(/(?<=[.!?])\s+/).filter(x=>x&&!/^Bonjour|Konaté|On se retrouve|Comme convenu|Répondez|lien/i.test(x)).map(x=>'- '+x.trim()):[];
@@ -784,7 +786,7 @@ async function redateSave(){
   S.lastRDV=p.id;S.abs=S.abs===p.id?'':S.abs;
   redateClose();toast('RDV déplacé : confirmation à renvoyer.');render()}
 function rdvCardOne(p,first){
-  const ty=p.rdvType||'visio';
+  const ty=rtype(p);
   const ai=rdvAiText(p);
   const msg=ai?withVideo(p,ai):rdvMsg(p,'conf');
   const busy=S.msgBusy===p.id;
@@ -800,15 +802,15 @@ function rdvCard(){
   return L.map((p,i)=>rdvCardOne(p,i===0)).join('')}
 const REM_K={r24:{f:'rem24',l:'veille',L:'rappel de la veille'},r3:{f:'rem3',l:'3 h avant',L:'rappel 3 h avant'},r1:{f:'rem1',l:'1 h avant',L:'rappel 1 h avant'},r2:{f:'rem2',l:'2 h avant',L:'rappel 2 h avant'}};
 const remKindAt=h=>h>3.5?'r24':h>1.5?'r3':'r1';
-function remindDue(){const now=Date.now();return S.prospects.filter(p=>p.stage==='rdv'&&p.rdvAt&&(p.rdvType||'visio')!=='tel').map(p=>({p,h:(new Date(p.rdvAt)-now)/36e5})).map(x=>{const q=x.p;if(x.h>3.5&&x.h<=30&&!q.rem24)return {...x,k:'r24'};if(x.h>1.5&&x.h<=3.5&&!q.rem3&&!q.rem2)return {...x,k:'r3'};if(x.h>-0.25&&x.h<=1.5&&!q.rem1&&!q.rem2)return {...x,k:'r1'};return null}).filter(Boolean)}
+function remindDue(){const now=Date.now();return S.prospects.filter(p=>p.stage==='rdv'&&p.rdvAt&&(rtype(p))!=='tel').map(p=>({p,h:(new Date(p.rdvAt)-now)/36e5})).map(x=>{const q=x.p;if(x.h>3.5&&x.h<=30&&!q.rem24)return {...x,k:'r24'};if(x.h>1.5&&x.h<=3.5&&!q.rem3&&!q.rem2)return {...x,k:'r3'};if(x.h>-0.25&&x.h<=1.5&&!q.rem1&&!q.rem2)return {...x,k:'r1'};return null}).filter(Boolean)}
 function showCallInfo(p){
   const d=new Date(p.rdvAt);if(isNaN(d))return null;
   const ds=String(p.rdvAt).slice(0,10),prev=addDays(ds,-1),wd=new Date(prev+'T12:00').getDay();
   const veille=d.getHours()<12&&wd!==0&&wd!==6;
   return{veille,from:veille?new Date(prev+'T16:30'):new Date(ds+'T08:30')}}
-function showCallDue(){const now=Date.now();return S.prospects.filter(p=>p.stage==='rdv'&&p.rdvAt&&(p.rdvType||'visio')!=='tel'&&!p.optout&&hasPhone(p.phone)&&p.showCallFor!==p.rdvAt).map(p=>({p,i:showCallInfo(p)})).filter(x=>x.i&&now>=x.i.from.getTime()&&now<new Date(x.p.rdvAt).getTime()-20*60000).sort((x,y)=>new Date(x.p.rdvAt)-new Date(y.p.rdvAt))}
+function showCallDue(){const now=Date.now();return S.prospects.filter(p=>p.stage==='rdv'&&p.rdvAt&&(rtype(p))!=='tel'&&!p.optout&&hasPhone(p.phone)&&p.showCallFor!==p.rdvAt).map(p=>({p,i:showCallInfo(p)})).filter(x=>x.i&&now>=x.i.from.getTime()&&now<new Date(x.p.rdvAt).getTime()-20*60000).sort((x,y)=>new Date(x.p.rdvAt)-new Date(y.p.rdvAt))}
 function showCallCard(){
-  return showCallDue().map(({p,i})=>`<div class="card" style="border:2px solid #b8892b"><b>📞 Appel de présence : ${esc(p.name)}</b> <span class="muted sm">RDV ${esc(RDV_T[p.rdvType||'visio'])} ${rdvTimeBtn(p)}</span><div class="sm" style="margin:4px 0">Appelle pour confirmer qu'il sera là${i.veille&&String(p.rdvAt).slice(0,10)>today()?' (RDV avant midi : on appelle la veille)':''} · ${esc(fmtPhone(p.phone))}</div><div class="row" style="flex-wrap:wrap;gap:6px"><a class="btn primary" href="tel:${esc(normPhone(p.phone))}">📞 Appeler</a><button class="btn" data-act="showcall" data-id="${esc(p.id)}" data-r="ok">✅ Joint : il confirme</button><button class="btn" data-act="showcall" data-id="${esc(p.id)}" data-r="nr">📵 Pas joint (message laissé)</button><button class="btn sm" data-act="showcall" data-id="${esc(p.id)}" data-r="skip">Ignorer</button></div></div>`).join('')}
+  return showCallDue().map(({p,i})=>`<div class="card" style="border:2px solid #b8892b"><b>📞 Appel de présence : ${esc(p.name)}</b> <span class="muted sm">RDV ${esc(RDV_T[rtype(p)])} ${rdvTimeBtn(p)}</span><div class="sm" style="margin:4px 0">Appelle pour confirmer qu'il sera là${i.veille&&String(p.rdvAt).slice(0,10)>today()?' (RDV avant midi : on appelle la veille)':''} · ${esc(fmtPhone(p.phone))}</div><div class="row" style="flex-wrap:wrap;gap:6px"><a class="btn primary" href="tel:${esc(normPhone(p.phone))}">📞 Appeler</a><button class="btn" data-act="showcall" data-id="${esc(p.id)}" data-r="ok">✅ Joint : il confirme</button><button class="btn" data-act="showcall" data-id="${esc(p.id)}" data-r="nr">📵 Pas joint (message laissé)</button><button class="btn sm" data-act="showcall" data-id="${esc(p.id)}" data-r="skip">Ignorer</button></div></div>`).join('')}
 const remSnap=p=>({mail:!!(p.rem24||p.rem3||p.rem1||p.rem2),call:(p.showCallFor===p.rdvAt&&p.showCall)?(p.showCall.res==='ok'?1:p.showCall.res==='nr'?2:0):0});
 // Taux de présence aux RDV, selon les rappels faits (mail et appel)
 function presenceHTML(){
@@ -818,11 +820,11 @@ function presenceHTML(){
   const has=e=>e.rem&&(e.rem.mail||e.rem.call),full=e=>e.rem&&e.rem.mail&&e.rem.call===1;
   const G=[['Mail + appel joint',E.filter(full)],['Mail seul ou appel seul',E.filter(e=>has(e)&&!full(e))],['Aucun rappel enregistré (dont l\'historique avant le 24/11)',E.filter(e=>!has(e))]];
   const row=([l,L])=>{const t=L.filter(e=>e.show==='tenu').length;return `<tr><td>${l}</td><td class="r">${L.length}</td><td class="r">${t}</td><td class="r"><b>${pc(t,L.length)}</b>${L.length&&L.length<10?` <span class="muted sm">(${L.length} RDV : trop peu pour conclure)</span>`:''}</td></tr>`};
-  const up=S.prospects.filter(p=>p.stage==='rdv'&&p.rdvAt&&(p.rdvType||'visio')!=='tel'&&new Date(p.rdvAt)>new Date()).length;
+  const up=S.prospects.filter(p=>p.stage==='rdv'&&p.rdvAt&&(rtype(p))!=='tel'&&new Date(p.rdvAt)>new Date()).length;
   return `<section class="card" id="presence"><h3>🎯 Taux de présence aux RDV</h3><p class="sm"><b style="font-size:22px">${pc(tn,tot)}</b> ${tot?`des RDV ont eu lieu (${tn} sur ${tot})`:'· aucun RDV terminé pour l\'instant'}${up?` · ${up} à venir`:''}</p><div class="scroll-x"><table class="t"><thead><tr><th>Rappels faits</th><th class="r">RDV</th><th class="r">Présents</th><th class="r">Présence</th></tr></thead><tbody>${G.map(row).join('')}</tbody></table></div><p class="muted sm">Ce chiffre dit si tes rappels (mail + appel) servent à quelque chose. Les mails et appels sont comptés à partir de maintenant.</p></section>`}
 // Volet latéral (glisse depuis la droite) : appels de présence + rappels par mail. Fermé par défaut, réductible.
 
-function presNrMsg(p){const n=greetName(p),ty=p.rdvType||'visio',obj=ty==='physique'?'notre rendez-vous':ty==='tel'?'notre appel':'notre visio';
+function presNrMsg(p){const n=greetName(p),ty=rtype(p),obj=ty==='physique'?'notre rendez-vous':ty==='tel'?'notre appel':'notre visio';
   return `Bonjour${n}, ${SIGN}. J'ai essayé de vous joindre pour confirmer ${obj} ${rdvWhen(p)}. Je maintiens ce créneau : répondez « OK » pour confirmer, ou dites-moi si un autre horaire vous arrange.`}
 function presNrCard(){
   const p=S.presNr?byId(S.presNr):null;if(!p)return '';
@@ -862,7 +864,7 @@ function persoLine(p,kind){
   if(kind==='r3')return `Pour bâtir votre plan, j'ai regardé ce qui fonctionne déjà chez des artisans qui reçoivent des demandes régulières, et je l'ai transposé dans notre stratégie. Je vous montre ce qui s'applique chez vous.`;
   return `Vous repartez avec le volume de demandes réaliste, le budget pub à prévoir et une décision claire, sans pression. Ce meeting est offert.`}
 function remCore(p,kind){
-  const ty=p.rdvType||'visio',d=new Date(p.rdvAt),h=pad(d.getHours())+'h'+pad(d.getMinutes());
+  const ty=rtype(p),d=new Date(p.rdvAt),h=pad(d.getHours())+'h'+pad(d.getMinutes());
   const jourL=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]');
   const what=ty==='physique'?'rendez-vous':'meeting',day=kind==='r24'?'demain':"aujourd'hui";
@@ -880,7 +882,7 @@ function smsClamp(ms){const d=new Date(ms),hh=d.getHours()+d.getMinutes()/60;if(
 function smsPhone(p){const n=normPhone(p.phone);return n.startsWith('0')?'+33'+n.slice(1):n}
 function smsPlan(p,now){
   now=now||Date.now();const out=[];
-  if(p.stage!=='rdv'||!p.rdvAt||p.optout||(p.rdvType||'visio')==='tel'||!isMobile(p.phone))return out;
+  if(p.stage!=='rdv'||!p.rdvAt||p.optout||(rtype(p))==='tel'||!isMobile(p.phone))return out;
   const rdv=new Date(p.rdvAt).getTime();if(isNaN(rdv)||rdv<now)return out;
   const add=(kind,at,body)=>out.push({id:p.id+'|'+p.rdvAt+'|'+kind,pid:p.id,phone:smsPhone(p),kind,send_at:at,body});
   if(!p.rdvConfSent&&rdv>now+3600e3){const ai=rdvAiText(p);add('conf',now,ai?withVideo(p,ai):rdvMsg(p,'conf'))}
@@ -896,12 +898,12 @@ let smsBusy=false;
 async function autoCancel(){
   if(!S.vues)return;const now=Date.now();
   for(const p of (S.prospects||[])){
-    if(p.stage!=='rdv'||!p.rdvAt||p.optout||p.rdvShow==='tenu'||p.rdvShow==='absent'||(p.rdvType||'visio')==='tel')continue;
+    if(p.stage!=='rdv'||!p.rdvAt||p.optout||p.rdvShow==='tenu'||p.rdvShow==='absent'||(rtype(p))==='tel')continue;
     const rdv=new Date(p.rdvAt).getTime();if(isNaN(rdv)||rdv<now+10*60e3||rdv>now+75*60e3)continue;
     if(isConfirmed(p)||videoVue(p))continue;
     const r1=(S.sms||[]).find(r=>r.id===p.id+'|'+p.rdvAt+'|r1');
     if(!r1||r1.status!=='envoye'||!r1.sent_at||now-new Date(r1.sent_at).getTime()<15*60e3)continue;
-    const ty0=RDV_T[p.rdvType||'visio'],ty1=p.rdvType||'visio';
+    const ty0=RDV_T[rtype(p)],ty1=rtype(p);
     const patch={rdvShow:'absent',stage:'contacte',nextDate:workday(1),nextTime:'10:00',rdvType:''};
     try{if(!await guard(()=>DB.update('prospects',p.id,patch)))continue;const at0=p.rdvAt;Object.assign(p,patch);(p.rdvs=p.rdvs||[]).length||(p.rdvs=[{type:ty1,at:at0,show:'absent'}]);
       await logEv(p,'rdv','RDV '+ty0+' annulé automatiquement : ni confirmation ni vidéo vue 1 h avant');toast('RDV de '+p.name+' annulé : pas de confirmation ni vidéo vue.');render()}catch(e){}
@@ -945,7 +947,7 @@ function todayPlanHTML(){
   const t=today(),items=[];
   S.prospects.forEach(p=>{
     if(p.stage==='contacte'&&p.nextDate===t&&p.nextTime&&!p.optout)items.push({time:p.nextTime,p,k:p.rdvType==='tel'?'RDV téléphonique':'Rappel'});
-    if(p.stage==='rdv'&&p.rdvAt&&p.rdvAt.slice(0,10)===t)items.push({time:p.rdvAt.slice(11,16),p,k:'RDV '+RDV_T[p.rdvType||'visio']});
+    if(p.stage==='rdv'&&p.rdvAt&&p.rdvAt.slice(0,10)===t)items.push({time:p.rdvAt.slice(11,16),p,k:'RDV '+RDV_T[rtype(p)]});
   });
   if(!items.length)return '';
   items.sort((a,b)=>a.time.localeCompare(b.time));
@@ -959,7 +961,7 @@ function planEvents(d1,d2){
     let rdvKey='';
     if(p.rdvAt&&p.stage!=='perdu'&&p.stage!=='stop'){
       const d=p.rdvAt.slice(0,10),t=p.rdvAt.slice(11,16);rdvKey=d+' '+t;
-      if(d>=d1&&d<=d2){const ty=p.rdvType||'';const st=p.rdvShow==='tenu'?'tenu':p.rdvShow==='absent'?'absent':(new Date(p.rdvAt)<new Date()?'passe':'avenir');
+      if(d>=d1&&d<=d2){const ty=rtype(p);const st=p.rdvShow==='tenu'?'tenu':p.rdvShow==='absent'?'absent':(new Date(p.rdvAt)<new Date()?'passe':'avenir');
         out.push({d,t,p,kind:ty==='tel'?'tel':'rdv',type:ty,st,link:p.rdvLink||'',place:p.rdvPlace||''})}}
     if(p.stage==='contacte'&&p.nextDate&&p.nextTime&&p.nextDate>=d1&&p.nextDate<=d2&&(p.nextDate+' '+p.nextTime)!==rdvKey)out.push({d:p.nextDate,t:p.nextTime,p,kind:'rap',type:'',st:'avenir',link:'',place:''})});
   return out.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t))}
@@ -967,7 +969,7 @@ const PLAN_K={rdv:['🖥','RDV'],tel:['📞','RDV téléphonique'],rap:['⏰','R
 function planRow(e,showDate){
   const p=e.p,[ic,lab]=PLAN_K[e.kind];
   const ty=e.kind==='rdv'&&e.type?' '+(RDV_T[e.type]||e.type):'';
-  const stt=e.st==='tenu'?'<span class="pill">✅ tenu</span>':e.st==='absent'?'<span class="pill" style="background:#f6d9d5">⚠️ absent</span>':e.st==='passe'&&e.kind!=='rap'?'<span class="pill">❓ passé</span>':'';
+  const stt=e.st==='tenu'?'<span class="pill">✅ présent</span>':e.st==='absent'?'<span class="pill" style="background:#f6d9d5">⚠️ absent</span>':e.st==='passe'&&e.kind==='rdv'?'<span class="pill">❓ présence à renseigner</span>':'';
   const late=e.kind==='rap'&&new Date(e.d+'T'+e.t)<new Date()?' <span class="pill" style="background:#f6e7c8">en retard</span>':'';
   const tel=p.phone?`<a href="tel:${esc(String(p.phone).replace(/\s/g,''))}" class="muted sm">${esc(fmtPhone(p.phone))}</a>`:'';
   const link=e.link?`<a class="btn sm" href="${esc(e.link)}" target="_blank" rel="noopener">Lien de visio</a>`:(e.kind==='rdv'&&e.type!=='physique'&&e.type!=='tel'?'<span class="muted sm">pas de lien de visio</span>':'');
@@ -993,12 +995,23 @@ function planGrid(ev,days,t){
     // nombre de pistes simultanées par bloc (simple : max du jour pour les blocs qui se chevauchent)
     L.forEach(e=>{e.n=Math.max(...L.filter(o=>o.s<e.e&&o.e>e.s).map(o=>o.lane))+1});
     const blocks=L.map(e=>{const top=(e.s-h0*60)/60*PLAN_H,hh=Math.max(PLAN_DUR[e.kind]/60*PLAN_H,36),w=100/e.n;
-      const id=e.p.id+'|'+e.kind;const lab=e.t.replace(':','h')+' '+(e.kind==='rap'?'⏰':e.kind==='tel'?'📞':'🖥')+' '+e.p.name;
+      const id=e.p.id+'|'+e.kind;const lab=e.t.replace(':','h')+' '+(e.kind==='rap'?'⏰':e.kind==='tel'?'📞 TÉL':e.type==='physique'?'🏢 PHYS':'🖥 VISIO')+' '+e.p.name;
       return `<button class="pg-ev pg-${e.kind}${e.st==='tenu'?' pg-done':''}${e.st==='absent'?' pg-abs':''}${sel===id?' pg-sel':''}" data-act="plan-ev" data-id="${esc(id)}" style="top:${top}px;height:${hh}px;left:calc(${e.lane*w}% + 2px);width:calc(${w}% - 4px)" title="${esc(e.p.name)}">${esc(lab)}</button>`}).join('');
     const now=d===t&&nowM>=h0*60&&nowM<h1*60?`<div class="pg-now" style="top:${(nowM-h0*60)/60*PLAN_H}px"></div>`:'';
     return `<div class="pg-col${d===t?' pg-today':''}" style="height:${H}px">${Array.from({length:h1-h0},(_,k)=>`<i style="top:${k*PLAN_H}px"></i>`).join('')}${blocks}${now}</div>`}).join('');
   const head=days.length>1?`<div class="pg-head"><div class="pg-gutsp"></div>${days.map(d=>{const dt=new Date(d+'T12:00:00');return `<div class="${d===t?'pg-today-h':''}">${esc(dt.toLocaleDateString('fr-FR',{weekday:'short'}))}<b>${dt.getDate()}</b></div>`}).join('')}</div>`:'';
   return `<div class="pg">${head}<div class="pg-body" style="display:grid;grid-template-columns:44px repeat(${days.length},1fr)">${gut}${cols}</div></div>`}
+function presenceVisiosHTML(){
+  const t=today(),from=addDays(t,-14),to=addDays(t,7),L=[];
+  S.prospects.forEach(p=>{
+    const seen=new Set();
+    (p.rdvs||[]).forEach(e=>{if(e.type==='tel'||!e.at)return;seen.add(e.at);L.push({p,at:e.at,type:e.type||'visio',s:e.show==='tenu'?'tenu':e.show==='absent'?'absent':e.show==='decale'?'decale':'?'})});
+    if(p.rdvAt&&!seen.has(p.rdvAt)&&rtype(p)!=='tel'&&p.stage!=='stop'){const past=new Date(p.rdvAt)<new Date();L.push({p,at:p.rdvAt,type:rtype(p),s:p.rdvShow==='tenu'?'tenu':p.rdvShow==='absent'?'absent':past?'?':'avenir'})}});
+  const R=L.filter(x=>x.at.slice(0,10)>=from&&x.at.slice(0,10)<=to).sort((a,b)=>b.at.localeCompare(a.at));
+  const n=k=>R.filter(x=>x.s===k).length;
+  const B={tenu:'<span class="pill">✅ Présent</span>',absent:'<span class="pill" style="background:#f6d9d5">⚠️ Absent</span>',decale:'<span class="pill" style="background:#f6e7c8">🔁 Décalé</span>','?':'<span class="pill" style="background:#f6e7c8">❓ À renseigner</span>',avenir:'<span class="pill">🕒 À venir</span>'};
+  const rows=R.map(x=>`<div class="row" style="justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 0;gap:8px;flex-wrap:wrap"><span><b>${esc(new Date(x.at).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</b> · ${esc(x.p.name)} <span class="muted sm">(${esc(RDV_T[x.type]||x.type)})</span> ${B[x.s]}</span>${x.s==='?'&&x.at===x.p.rdvAt?`<span style="display:flex;gap:6px"><button class="btn sm primary" data-act="rq-plan" data-id="${esc(x.p.id)}" data-s="tenu">✅ Présent</button><button class="btn sm" data-act="rq-plan" data-id="${esc(x.p.id)}" data-s="non">❌ Absent / pas eu lieu</button></span>`:''}</div>`).join('');
+  return `<details style="margin-top:12px"><summary style="cursor:pointer"><b>📋 Présence aux visios</b> <span class="muted sm">(14 derniers jours, RDV téléphoniques exclus) · ✅ ${n('tenu')} présents · ⚠️ ${n('absent')} absents · ❓ ${n('?')} à renseigner</span></summary>${rows||'<p class="muted sm">Aucune visio sur la période.</p>'}</details>`}
 function planningHTML(){
   S.plan=S.plan||{d:today(),m:'day'};const P=S.plan,t=today();
   const dl=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
@@ -1010,12 +1023,12 @@ function planningHTML(){
   const selE=P.sel?ev.find(e=>e.p.id+'|'+e.kind===P.sel):null;
   const detail=selE?`<div class="card" style="margin:10px 0 0;border:2px solid var(--accent)">${planRow(selE,P.m==='week')}</div>`:(ev.length?'<p class="muted sm" style="margin:8px 0 0">Clique sur un RDV pour voir le détail, le lien de visio et envoyer le rappel.</p>':'<p class="muted" style="margin:8px 0 0">Rien de prévu sur cette période.</p>');
   const noTime=(S.prospects||[]).filter(p=>p.stage==='contacte'&&!p.optout&&p.nextDate&&!p.nextTime&&p.nextDate>=from&&p.nextDate<=to).length;
-  return `<style>.pg{border:1px solid var(--line);border-radius:12px;overflow:auto;background:var(--surface);margin-top:8px;max-height:68vh}.pg-head{display:grid;grid-template-columns:44px repeat(${days.length},1fr);position:sticky;top:0;background:var(--surface);z-index:3;border-bottom:1px solid var(--line);text-align:center;font-size:12px;text-transform:capitalize}.pg-head>div{padding:6px 0}.pg-head b{display:block;font-size:18px}.pg-today-h b{color:#fff;background:var(--accent);border-radius:50%;width:30px;height:30px;line-height:30px;margin:0 auto}.pg-gut{position:relative;font-size:11px;color:var(--muted)}.pg-gut div{position:absolute;right:6px;transform:translateY(-7px)}.pg-gut div:first-child{transform:none}.pg-col{position:relative;border-left:1px solid var(--line)}.pg-col i{position:absolute;left:0;right:0;border-top:1px solid var(--line)}.pg-today{background:rgba(18,183,106,.06)}.pg-ev{position:absolute;box-sizing:border-box;border:0;border-left:4px solid var(--accent);border-radius:6px;background:rgba(18,183,106,.22);color:var(--ink);font:600 12px/1.2 inherit;text-align:left;padding:3px 5px;overflow:hidden;cursor:pointer;z-index:2}.pg-tel{border-left-color:#2e90fa;background:rgba(46,144,250,.2)}.pg-rap{border-left-color:var(--accent2);background:rgba(247,144,9,.22)}.pg-done{opacity:.55}.pg-abs{border-left-color:var(--bad);background:rgba(240,68,56,.18)}.pg-sel{outline:2px solid var(--ink)}.pg-now{position:absolute;left:0;right:0;border-top:2px solid var(--bad);z-index:4}.pg-now:before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--bad)}</style><div class="card"><h2 style="margin-top:0">🗓 Planning</h2>${nav}<h3 style="margin:10px 0 0">${esc(title)}</h3><div class="muted sm">🟩 RDV visio / physique · 🟦 RDV téléphone · 🟧 rappel</div>${planGrid(ev,days,t)}${detail}${noTime?`<p class="muted sm" style="margin-top:12px">+ ${noTime} rappel${noTime>1?'s':''} sans heure précise (visibles dans la file d'appels).</p>`:''}<p class="muted sm" style="margin-top:12px">Affiche les RDV et rappels à heure fixe enregistrés dans Agency OS (pas Google Agenda).</p></div>`}
+  return `<style>.pg{border:1px solid var(--line);border-radius:12px;overflow:auto;background:var(--surface);margin-top:8px;max-height:68vh}.pg-head{display:grid;grid-template-columns:44px repeat(${days.length},1fr);position:sticky;top:0;background:var(--surface);z-index:3;border-bottom:1px solid var(--line);text-align:center;font-size:12px;text-transform:capitalize}.pg-head>div{padding:6px 0}.pg-head b{display:block;font-size:18px}.pg-today-h b{color:#fff;background:var(--accent);border-radius:50%;width:30px;height:30px;line-height:30px;margin:0 auto}.pg-gut{position:relative;font-size:11px;color:var(--muted)}.pg-gut div{position:absolute;right:6px;transform:translateY(-7px)}.pg-gut div:first-child{transform:none}.pg-col{position:relative;border-left:1px solid var(--line)}.pg-col i{position:absolute;left:0;right:0;border-top:1px solid var(--line)}.pg-today{background:rgba(18,183,106,.06)}.pg-ev{position:absolute;box-sizing:border-box;border:0;border-left:4px solid var(--accent);border-radius:6px;background:rgba(18,183,106,.22);color:var(--ink);font:600 12px/1.2 inherit;text-align:left;padding:3px 5px;overflow:hidden;cursor:pointer;z-index:2}.pg-tel{border-left-color:#2e90fa;background:rgba(46,144,250,.2)}.pg-rap{border-left-color:var(--accent2);background:rgba(247,144,9,.22)}.pg-done{opacity:.55}.pg-abs{border-left-color:var(--bad);background:rgba(240,68,56,.18)}.pg-sel{outline:2px solid var(--ink)}.pg-now{position:absolute;left:0;right:0;border-top:2px solid var(--bad);z-index:4}.pg-now:before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--bad)}</style><div class="card"><h2 style="margin-top:0">🗓 Planning</h2>${nav}<h3 style="margin:10px 0 0">${esc(title)}</h3><div class="muted sm">🟩 RDV visio / physique · 🟦 RDV téléphone · 🟧 rappel</div>${planGrid(ev,days,t)}${detail}${noTime?`<p class="muted sm" style="margin-top:12px">+ ${noTime} rappel${noTime>1?'s':''} sans heure précise (visibles dans la file d'appels).</p>`:''}${presenceVisiosHTML()}<p class="muted sm" style="margin-top:12px">Affiche les RDV et rappels à heure fixe enregistrés dans Agency OS (pas Google Agenda).</p></div>`}
 function planItems(){
   const t=today(),items=[];
   S.prospects.forEach(p=>{
     if(p.stage==='contacte'&&p.nextDate===t&&p.nextTime&&!p.optout)items.push({time:p.nextTime,p,k:p.rdvType==='tel'?'RDV téléphonique':'Rappel'});
-    if(p.stage==='rdv'&&p.rdvAt&&p.rdvAt.slice(0,10)===t)items.push({time:p.rdvAt.slice(11,16),p,k:'RDV '+RDV_T[p.rdvType||'visio']});
+    if(p.stage==='rdv'&&p.rdvAt&&p.rdvAt.slice(0,10)===t)items.push({time:p.rdvAt.slice(11,16),p,k:'RDV '+RDV_T[rtype(p)]});
   });
   return items.sort((a,b)=>a.time.localeCompare(b.time));
 }
@@ -1028,7 +1041,7 @@ function waList(q){
   return L.map(p=>`<div class="row" style="justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 0;margin-top:6px;gap:8px;flex-wrap:wrap"><span><b>${esc(p.name)}</b> <span class="muted sm">${esc(p.city||'')} · ${esc(fmtPhone(p.phone))}${p.waReply?' · déjà : '+(p.waReply==='yes'?'intéressé':'pas intéressé'):''}</span></span><span style="display:flex;gap:8px"><button class="btn sm primary" data-act="wa-yes" data-id="${esc(p.id)}">✅ Intéressé</button><button class="btn sm" data-act="wa-no" data-id="${esc(p.id)}">❌ Pas intéressé</button></span></div>`).join('')}
 async function waReply(id,yes){
   const p=byId(id);if(!p)return;const at=new Date().toISOString();
-  const hasRdv=p.stage==='rdv'||(p.rdvAt&&!p.rdvShow&&(p.rdvType||'visio')!=='tel'&&new Date(p.rdvAt).getTime()>Date.now()-3*36e5);
+  const hasRdv=p.stage==='rdv'||(p.rdvAt&&!p.rdvShow&&(rtype(p))!=='tel'&&new Date(p.rdvAt).getTime()>Date.now()-3*36e5);
   const patch=yes?(hasRdv?{stage:'rdv',waReply:'yes',waAt:at,optout:false}:{stage:'contacte',nextDate:today(),nextTime:'',waReply:'yes',waAt:at,optout:false}):{stage:'perdu',lostReason:'Pas intéressé (réponse WhatsApp)',waReply:'no',waAt:at};
   if(await saveP(id,patch)){logEv(p,'msg','Réponse WhatsApp : '+(yes?'intéressé, à rappeler':'pas intéressé'));toast(yes?(hasRdv?p.name+' : intéressé, le RDV reste prévu.':p.name+' : intéressé, à rappeler aujourd\'hui.'):p.name+' : retiré de la file (pas intéressé).');S.call.waq='';render()}
 }
@@ -1061,7 +1074,7 @@ function wrapAlerts(html){
   const bar=`<div class="alertbar"><button type="button" class="btn sm" data-act="alerts-toggle" aria-expanded="${hid?'false':'true'}" title="${hid?'Afficher':'Réduire'} les alertes pour avoir toute la fiche à l'écran">${hid?'▸ Afficher':'▾ Réduire'} les alertes (${n})</button>${hid?`<span class="muted sm">${esc(names)}${n>3?' …':''}</span>`:''}</div>`;
   return bar+(hid?'':html)}
 function staleRdvBanner(){let h='';
-  S.prospects.filter(p=>p.stage==='contacte'&&p.rdvAt&&!p.rdvShow&&(p.rdvType||'visio')!=='tel'&&!p.optout&&new Date(p.rdvAt).getTime()<=Date.now()-3*36e5).sort((a,b)=>a.rdvAt.localeCompare(b.rdvAt)).forEach(p=>{h+=`<div class="banner">RDV passé à qualifier : <b>${esc(p.name)}</b>, ${esc(fdt(p.rdvAt))}. Il a eu lieu ? <button class="btn sm primary" data-act="rdv-tenu" data-id="${esc(p.id)}">Tenu</button> <button class="btn sm" data-act="rdv-abs" data-id="${esc(p.id)}">Absent</button> <button class="btn sm" data-act="open" data-id="${esc(p.id)}">Fiche</button></div>`});
+  S.prospects.filter(p=>p.stage==='contacte'&&p.rdvAt&&!p.rdvShow&&(rtype(p))!=='tel'&&!p.optout&&new Date(p.rdvAt).getTime()<=Date.now()-3*36e5).sort((a,b)=>a.rdvAt.localeCompare(b.rdvAt)).forEach(p=>{h+=`<div class="banner">RDV passé à qualifier : <b>${esc(p.name)}</b>, ${esc(fdt(p.rdvAt))}. Il a eu lieu ? <button class="btn sm primary" data-act="rdv-tenu" data-id="${esc(p.id)}">Tenu</button> <button class="btn sm" data-act="rdv-abs" data-id="${esc(p.id)}">Absent</button> <button class="btn sm" data-act="open" data-id="${esc(p.id)}">Fiche</button></div>`});
   return h}
 function dueBanner(sk){
   const t=today();const items=S.clients.filter(c=>c.status!=='fini'&&c.checklist&&c.checklist.launch&&!c.checklist.j14).map(c=>({c,d:addDays(c.checklist.launch,14)}));
@@ -1070,7 +1083,7 @@ function dueBanner(sk){
   due.forEach(x=>{h+=`<div class="banner">Revue J+14 à faire : <b>${esc(x.c.name)}</b> (campagne lancée le ${fdate(x.c.checklist.launch)}). <button class="btn sm" data-act="cli-open" data-id="${esc(x.c.id)}">Ouvrir</button></div>`});
   soon.forEach(x=>{h+=`<div class="banner info">Revue J+14 le ${fdate(x.d)} : ${esc(x.c.name)} (ne pas toucher la campagne avant).</div>`});
   const cut=new Date(Date.now()-30*60000);
-  (sk?[]:S.prospects).filter(p=>p.stage==='rdv'&&p.rdvAt&&new Date(p.rdvAt)>=cut&&p.rdvAt.slice(0,10)<=addDays(t,1)).sort((a,b)=>a.rdvAt.localeCompare(b.rdvAt)).forEach(p=>{h+=`<div class="banner info">RDV ${RDV_T[p.rdvType||'visio']} ${fdate(p.rdvAt)} : <b>${esc(p.name)}</b> ${esc(fmtPhone(p.phone))} <button class="btn sm" data-act="open" data-id="${esc(p.id)}">Fiche</button> <button class="btn sm" data-act="prep" data-id="${esc(p.id)}">🔎 Préparer</button> <button class="btn sm" data-act="rdvopen" data-id="${esc(p.id)}">🖥 Fiche de RDV</button></div>`});
+  (sk?[]:S.prospects).filter(p=>p.stage==='rdv'&&p.rdvAt&&new Date(p.rdvAt)>=cut&&p.rdvAt.slice(0,10)<=addDays(t,1)).sort((a,b)=>a.rdvAt.localeCompare(b.rdvAt)).forEach(p=>{h+=`<div class="banner info">RDV ${RDV_T[rtype(p)]} ${fdate(p.rdvAt)} : <b>${esc(p.name)}</b> ${esc(fmtPhone(p.phone))} <button class="btn sm" data-act="open" data-id="${esc(p.id)}">Fiche</button> <button class="btn sm" data-act="prep" data-id="${esc(p.id)}">🔎 Préparer</button> <button class="btn sm" data-act="rdvopen" data-id="${esc(p.id)}">🖥 Fiche de RDV</button></div>`});
   (sk?[]:remindDue()).forEach(x=>{h+=`<div class="banner">Rappel à envoyer (${(REM_K[x.k]||REM_K.r2).l}) : <b>${esc(x.p.name)}</b>, RDV ${esc(rdvWhen(x.p))} <button class="btn sm primary" data-act="rem-open" data-id="${esc(x.p.id)}" data-k="${x.k}">Préparer</button></div>`});
   return h;
 }
@@ -1302,7 +1315,7 @@ function mailWaitCard(){
 }
 function mailDraft(p){
   const pre=String(p.dirigeant||'').trim().split(/\s+/)[0]||'';
-  const rdv=p.rdvAt&&new Date(p.rdvAt)>new Date()&&p.stage==='rdv'?`Comme convenu, on se retrouve ${rdvWhen(p)}${(p.rdvType||'visio')==='visio'?' en visio : '+((p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]')):(p.rdvType==='tel'?' par téléphone':(p.rdvPlace?' à '+p.rdvPlace:''))}.`:`Si cela vous parle, le plus simple est d'en discuter 10 minutes : dites-moi quand vous êtes disponible, ou répondez simplement à ce mail.`;
+  const rdv=p.rdvAt&&new Date(p.rdvAt)>new Date()&&p.stage==='rdv'?`Comme convenu, on se retrouve ${rdvWhen(p)}${(rtype(p))==='visio'?' en visio : '+((p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]')):(p.rdvType==='tel'?' par téléphone':(p.rdvPlace?' à '+p.rdvPlace:''))}.`:`Si cela vous parle, le plus simple est d'en discuter 10 minutes : dites-moi quand vous êtes disponible, ou répondez simplement à ce mail.`;
   const body=`Bonjour${pre?' '+pre:''},
 
 Merci d'avoir pris mon appel. Pour rappel, je fais arriver chez des artisans des demandes de devis de particuliers grâce à la publicité sur Facebook et Instagram, et chaque demande est traitée avant de vous être transmise, pour ne garder que les projets sérieux.
@@ -1320,7 +1333,7 @@ async function genMailAI(p){
   if(!tr)return;
   const ct=L[0]&&L[0].t?new Date(L[0].t):null,quand=ct&&!isNaN(ct)?relLabel(dayOf(L[0].t))+' à '+pad(ct.getHours())+'h'+pad(ct.getMinutes()):'';
   const hasR=p.stage==='rdv'&&p.rdvAt&&new Date(p.rdvAt)>new Date();
-  const rdv=hasR?((RDV_T[p.rdvType||'visio']||'visio')+' · '+rdvWhen(p)+((p.rdvType||'visio')==='visio'?' · lien : '+((p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]')):(p.rdvPlace?' · lieu : '+p.rdvPlace:''))):'';
+  const rdv=hasR?((RDV_T[rtype(p)]||'visio')+' · '+rdvWhen(p)+((rtype(p))==='visio'?' · lien : '+((p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]')):(p.rdvPlace?' · lieu : '+p.rdvPlace:''))):'';
   S.mailBusy=p.id;render();
   try{
     const cfg=window.AOS_CONFIG||{};const {data}=await window.__sb.auth.getSession();const tok=data.session&&data.session.access_token;
@@ -1332,13 +1345,21 @@ async function genMailAI(p){
   S.mailBusy='';render();
 }
 const rdvFill=t=>String(t||'').replace(/\{prix_pilote\}/g,settings().pilotPrice);
+const DOM_REQ=new Set();
+function ensureDomaines(p){
+  if(!p||p.domaines!==undefined||DOM_REQ.has(p.id)||!/^r\d{14}$/.test(p.id))return;
+  DOM_REQ.add(p.id);
+  fetch('https://data.ademe.fr/data-fair/api/v1/datasets/eo1n335dwa-ul7glxa7lm1ho/lines?size=100&select=siret,domaine&qs='+encodeURIComponent('siret:"'+p.id.slice(1)+'"')).then(r=>r.json()).then(j=>{
+    const d=[...new Set((j.results||[]).map(x=>String(x.domaine||'').trim()).filter(Boolean))];
+    return saveP(p.id,{domaines:d}).then(()=>{const el=document.getElementById('dom-'+p.id);if(el)el.innerHTML=d.length?'<b>Métiers RGE</b> : '+d.map(esc).join(' · '):''})
+  }).catch(()=>{DOM_REQ.delete(p.id)})}
 function companyLine(p){
   const a=ageYears(p),parts=[];
   if(a!==null)parts.push(`<b>créée en ${esc(String(p.created_co).slice(0,4))}</b> (${a<1?'moins d\'un an':a+' an'+(a>1?'s':'')})`);
   parts.push(esc(sectorOf(p)));
   if(p.effectif&&EFF_L[p.effectif])parts.push(esc(EFF_L[p.effectif]));
   if(p.dirigeant)parts.push('dirigeant : '+esc(p.dirigeant));
-  return `<div class="sm" style="margin-top:2px">${parts.join(' · ')}${a===null?` <span class="muted">· année de création pas encore trouvée</span>`:''}</div>`;
+  return `<div class="sm" style="margin-top:2px">${parts.join(' · ')}${a===null?` <span class="muted">· année de création pas encore trouvée</span>`:''}</div>${(ensureDomaines(p),'')}<div class="sm" id="dom-${esc(p.id)}" style="margin-top:2px">${Array.isArray(p.domaines)&&p.domaines.length?'<b>Métiers RGE</b> : '+p.domaines.map(esc).join(' · '):''}</div>`;
 }
 function hookFor(p){
   const n=p.name||'votre entreprise',v=p.city||'votre secteur';
@@ -1487,7 +1508,7 @@ function parcours(p){
   const cs=(S.calls||[]).filter(c=>c.prospectId===p.id&&(c.channel||'appel')==='appel').sort((a,b)=>String(a.t).localeCompare(String(b.t)));
   cs.forEach((c,i)=>st.push({t:c.t,l:i===0?'1er appel':'Appel '+(i+1),r:ALL_RES_L[c.result]||c.result||''}));
   (p.rdvs||[]).forEach(e=>st.push({t:e.at,l:'R'+(e.n||1)+' '+(RDV_T[e.type||'visio']||''),r:e.show==='tenu'?(e.out==='signe'?'signé':'tenu'):e.show==='absent'?'absent':'décalé'}));
-  if(p.stage==='rdv'&&p.rdvAt&&!p.rdvShow)st.push({t:p.rdvAt,l:'R'+(p.rdvN||1)+' '+(RDV_T[p.rdvType||'visio']||''),r:'prévu'});
+  if(p.stage==='rdv'&&p.rdvAt&&!p.rdvShow)st.push({t:p.rdvAt,l:'R'+(p.rdvN||1)+' '+(RDV_T[rtype(p)]||''),r:'prévu'});
   (p.log||[]).filter(l=>l.k==='fathom').forEach(l=>st.push({t:l.t,l:'🎥 Fathom',u:l.url}));
   if(p.stage==='signe')st.push({t:p.signedAt||'9999',l:'🤝 Signé',r:p.signedAmount?p.signedAmount+' €':''});
   if(p.stage==='perdu')st.push({t:'9999',l:'🚫 Perdu',r:p.lostReason||''});
@@ -1790,7 +1811,7 @@ function debriefData(from,to,noPrev){
   const L=S.calls.filter(c=>isCall(c)&&inRg(c.t,from,to)),ans=L.filter(isAns),real=ans.filter(c=>JOINT.includes(c.result));
   const rdv=L.filter(c=>isRdvCnt(c.result)).length,tel=L.filter(c=>c.result==='rdvt').length;
   const E=allRdvs().filter(e=>e.at&&e.type!=='tel'&&inRg(e.at,from,to));
-  const pend=S.prospects.filter(p=>p.stage==='rdv'&&p.rdvAt&&inRg(p.rdvAt,from,to)&&(p.rdvType||'visio')!=='tel'&&!p.rdvShow).length;
+  const pend=S.prospects.filter(p=>p.stage==='rdv'&&p.rdvAt&&inRg(p.rdvAt,from,to)&&(rtype(p))!=='tel'&&!p.rdvShow).length;
   const tenus=E.filter(e=>e.show==='tenu').length,abs=E.filter(e=>e.show==='absent').length;
   const r1=E.filter(e=>(e.n||1)===1&&e.show==='tenu').length,r2p=E.filter(e=>e.out==='r2').length,r2=E.filter(e=>(e.n||1)>=2&&e.show==='tenu').length;
   const sg=E.filter(e=>e.out==='signe'),cl=S.clients.filter(c=>c.signedAt&&inRg(c.signedAt,from,to));
@@ -3080,7 +3101,7 @@ S.soonSeen={};
 function soonItems(){const now=new Date(),t=today(),hm=nowHM(),lim=new Date(now.getTime()+5*60000),hm5=pad(lim.getHours())+':'+pad(lim.getMinutes());const out=[];
   S.prospects.forEach(p=>{if(p.optout)return;
     if(p.stage==='contacte'&&p.nextDate===t&&p.nextTime&&p.nextTime>hm&&p.nextTime<=hm5)out.push({id:p.id,k:p.rdvType==='tel'?'RDV téléphonique':'Rappel',time:p.nextTime,p});
-    if(p.stage==='rdv'&&p.rdvAt&&p.rdvAt.slice(0,10)===t){const tt=p.rdvAt.slice(11,16);if(tt>hm&&tt<=hm5)out.push({id:p.id,k:'RDV '+RDV_T[p.rdvType||'visio'],time:tt,p})}});
+    if(p.stage==='rdv'&&p.rdvAt&&p.rdvAt.slice(0,10)===t){const tt=p.rdvAt.slice(11,16);if(tt>hm&&tt<=hm5)out.push({id:p.id,k:'RDV '+RDV_T[rtype(p)],time:tt,p})}});
   return out.filter(x=>!S.soonSeen[x.id+x.time])}
 function soonCheck(){if(S.rdvOnly)return;let el=document.getElementById('soon');const L=S.loaded&&!S.err?soonItems():[];
   if(!L.length){if(el)el.remove();return}
@@ -3097,7 +3118,7 @@ function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C
 /* ===== qualification obligatoire des RDV (R1 / R2 / signature) ===== */
 S.rq={id:'',step:''};
 function rdvOverdue(){if(S.rqForce){const f=S.prospects.find(q=>q.id===S.rqForce);if(f&&f.rdvShow!=='tenu')return f;S.rqForce=''}const cut=Date.now()-10*60000;return S.prospects.filter(p=>p.stage==='rdv'&&p.rdvAt&&new Date(p.rdvAt).getTime()<cut&&!p.rdvShow).sort((a,b)=>a.rdvAt.localeCompare(b.rdvAt))[0]}
-function allRdvs(){const o=[];S.prospects.forEach(p=>{(p.rdvs||[]).forEach(e=>o.push({p,...e,out:e.out==='signe'&&p.stage!=='signe'&&!(S.clients||[]).some(c=>c.prospectId===p.id&&c.signedAt)?'':e.out}));if(p.rdvShow&&!(p.rdvs||[]).length&&p.rdvAt)o.push({p,n:1,type:p.rdvType||'visio',at:p.rdvAt,show:p.rdvShow,out:p.rdvShow==='tenu'?(p.stage==='signe'?'signe':''):''})});return o}
+function allRdvs(){const o=[];S.prospects.forEach(p=>{(p.rdvs||[]).forEach(e=>o.push({p,...e,out:e.out==='signe'&&p.stage!=='signe'&&!(S.clients||[]).some(c=>c.prospectId===p.id&&c.signedAt)?'':e.out}));if(p.rdvShow&&!(p.rdvs||[]).length&&p.rdvAt)o.push({p,n:1,type:rtype(p),at:p.rdvAt,show:p.rdvShow,out:p.rdvShow==='tenu'?(p.stage==='signe'?'signe':''):''})});return o}
 async function rqSave(p,entry,patch,logTxt){
   const rdvs=[...(p.rdvs||[]),entry];const full={...patch,rdvs};
   const ok=await guard(()=>DB.update('prospects',p.id,full));
@@ -3108,7 +3129,7 @@ function rdvqCheck(){
   const p=S.loaded&&!S.err?rdvOverdue():null;
   if(!p){if(el)el.remove();return}
   if(S.rq.id!==p.id){S.rq={id:p.id,step:''}}
-  const n=p.rdvN||1,ty=RDV_T[p.rdvType||'visio'],lab=`R${n} ${ty}`;
+  const n=p.rdvN||1,ty=RDV_T[rtype(p)],lab=`R${n} ${ty}`;
   const sc=settings();
   const inp=(id,l,t,v,ph)=>`<label class="f" for="${id}">${l}</label><input id="${id}" type="${t||'text'}" style="width:100%"${t==='datetime-local'?' step="900"':''} value="${esc(v||'')}" placeholder="${esc(ph||'')}">`;
   let body='';
@@ -3136,8 +3157,8 @@ function rdvqCheck(){
   if(el.dataset.h!==html){const keep={};el.querySelectorAll('input,select').forEach(i=>{if(i.id)keep[i.id]=i.value});el.innerHTML=html;el.dataset.h=html;Object.entries(keep).forEach(([k,v])=>{const i=el.querySelector('#'+k);if(i&&v)i.value=v})}}
 async function rqDo(d){
   const p=byId(S.rq.id);if(!p)return;const v=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
-  const n=p.rdvN||1,ent=(show,extra)=>({n,type:p.rdvType||'visio',at:p.rdvAt,show,rem:remSnap(p),...extra});
-  if(d==='absent'){const ok=await rqSave(p,ent('absent'),{rdvShow:'absent',stage:'contacte',nextDate:workday(1),nextTime:'10:00',rdvType:''},`R${n} ${RDV_T[p.rdvType||'visio']} : absent`);if(ok)absOpen(p);return ok}
+  const n=p.rdvN||1,ent=(show,extra)=>({n,type:rtype(p),at:p.rdvAt,show,rem:remSnap(p),...extra});
+  if(d==='absent'){const ok=await rqSave(p,ent('absent'),{rdvShow:'absent',stage:'contacte',nextDate:workday(1),nextTime:'10:00',rdvType:''},`R${n} ${RDV_T[rtype(p)]} : absent`);if(ok)absOpen(p);return ok}
   if(d==='decale'){const at=v('rq-at');if(!at){toast('Choisis la nouvelle date et heure.');return}
     const ok=await rqSave(p,ent('decale'),{rdvAt:at,rdvShow:'',rem24:false,rem3:false,rem1:false,rem2:false,rdvConfSent:false,rdvMoved:p.rdvAt||'1'},`R${n} décalé au ${fdt(at)}`);if(ok)S.lastRDV=p.id;return}
   if(d==='signe'){const amt=+v('rq-amt')||0;
@@ -3263,7 +3284,7 @@ document.addEventListener('click',async e=>{
   if(a==='absdone'){const p=S.abs&&byId(S.abs);if(p)logEv(p,'msg','Message d\'absence préparé (rebooker)');S.abs='';S.absTxt='';render();return}
   if(a==='rem-open'){S.remind={id:b.dataset.id,k:b.dataset.k};S.tab='appels';render();window.scrollTo(0,0);return}
   if(a==='remdone'){const p=byId(b.dataset.id),rk=REM_K[b.dataset.k]||REM_K.r2,k=rk.f;if(p){p[k]=true;DB.update('prospects',p.id,{[k]:true});logEv(p,'msg','Rappel RDV ('+rk.l+') préparé')}S.remind=null;if(b.tagName==='BUTTON'){render()}else setTimeout(render,50);return}
-  if(a==='rdv-tenu'||a==='rdv-abs'){const p=byId(b.dataset.id);if(p){const ty0=RDV_T[p.rdvType||'visio'];const patch=a==='rdv-tenu'?{rdvShow:'tenu',stage:'rdv_fait'}:{rdvShow:'absent',stage:'contacte',nextDate:workday(1),nextTime:'10:00',rdvType:''};await guard(()=>DB.update('prospects',p.id,patch));Object.assign(p,patch);logEv(p,'rdv','RDV '+ty0+(a==='rdv-tenu'?' tenu':' : absent'));toast(a==='rdv-tenu'?'RDV tenu enregistré.':'Absence enregistrée : rappel prévu demain à 10 h.');if(a==='rdv-abs'){(p.rdvs=p.rdvs||[]).length||(p.rdvs=[{type:p.rdvType||'visio',at:p.rdvAt,show:'absent'}]);absOpen(p)}else render()}return}
+  if(a==='rdv-tenu'||a==='rdv-abs'){const p=byId(b.dataset.id);if(p){const ty0=RDV_T[rtype(p)];const patch=a==='rdv-tenu'?{rdvShow:'tenu',stage:'rdv_fait'}:{rdvShow:'absent',stage:'contacte',nextDate:workday(1),nextTime:'10:00',rdvType:''};await guard(()=>DB.update('prospects',p.id,patch));Object.assign(p,patch);logEv(p,'rdv','RDV '+ty0+(a==='rdv-tenu'?' tenu':' : absent'));toast(a==='rdv-tenu'?'RDV tenu enregistré.':'Absence enregistrée : rappel prévu demain à 10 h.');if(a==='rdv-abs'){(p.rdvs=p.rdvs||[]).length||(p.rdvs=[{type:rtype(p),at:p.rdvAt,show:'absent'}]);absOpen(p)}else render()}return}
   if(a==='al-open'){const id=b.dataset.id;S.snooze[id]=Date.now()+10*60000;S.tab='appels';S.call.open=id;S.call.pid=id;S.call.q='';S.call.note='';S.call.auto='';S.call.obj='—';S.call.obj2='';S.call.audio='';S.call.rdvAt='';S.call.date='';S.call.time='';S.call.step='';S.call.panel='';S.call.transcript='';S.call.audioPath='';S.call.audioFile='';S.call.pt1='';S.call.pt2='';S.call.pt3='';S.call.pt4='';S.call.place='';S.call.link='';S.call.dur=0;alarmCheck();render();window.scrollTo(0,0);return}
   if(a==='copysms'){const t=b.dataset.m||'';const done=()=>toast('SMS copié. Colle-le dans Onoff (iPhone).');try{navigator.clipboard.writeText(t).then(done,()=>toast('Copie impossible.'))}catch(e){toast('Copie impossible.')}}
   if(a==='copynum'){const n=b.dataset.n||'';const done=()=>toast('Numéro copié : '+n+'. Colle-le dans ton application d\'appel.');try{navigator.clipboard.writeText(n).then(done,()=>{const t=document.createElement('textarea');t.value=n;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove();done()})}catch(e){done()}}
