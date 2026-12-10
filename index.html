@@ -946,7 +946,7 @@ function remindCard(){
 function todayPlanHTML(){
   const t=today(),items=[];
   S.prospects.forEach(p=>{
-    if(p.stage==='contacte'&&p.nextDate===t&&p.nextTime&&!p.optout)items.push({time:p.nextTime,p,k:p.rdvType==='tel'?'RDV téléphonique':'Rappel'});
+    if(p.stage==='contacte'&&p.nextDate===t&&p.nextTime&&!p.optout)items.push({time:p.nextTime,p,k:p.rdvType==='tel'?'RDV téléphonique':(p.rdvShow==='absent'?'Rappel (visio absente)':p.rdvShow==='tenu'?'Rappel (après visio tenue)':'Rappel')});
     if(p.stage==='rdv'&&p.rdvAt&&p.rdvAt.slice(0,10)===t)items.push({time:p.rdvAt.slice(11,16),p,k:'RDV '+RDV_T[rtype(p)]});
   });
   if(!items.length)return '';
@@ -964,11 +964,11 @@ function planEvents(d1,d2){
       if(d>=d1&&d<=d2){const ty=rtype(p);const st=p.rdvShow==='tenu'?'tenu':p.rdvShow==='absent'?'absent':(new Date(p.rdvAt)<new Date()?'passe':'avenir');
         out.push({d,t,p,kind:ty==='tel'?'tel':'rdv',type:ty,st,link:p.rdvLink||'',place:p.rdvPlace||''})}}
     (p.rdvs||[]).forEach(e=>{if(!e.at||e.type==='tel'||e.at===p.rdvAt)return;const hd=e.at.slice(0,10);if(hd>=d1&&hd<=d2)out.push({d:hd,t:e.at.slice(11,16),p,kind:'rdv',type:e.type||'visio',st:e.show==='tenu'?'tenu':e.show==='absent'?'absent':e.show==='decale'?'decale':'passe',link:'',place:'',hist:1})});
-    if(p.stage==='contacte'&&p.nextDate&&p.nextTime&&p.nextDate>=d1&&p.nextDate<=d2&&(p.nextDate+' '+p.nextTime)!==rdvKey)out.push({d:p.nextDate,t:p.nextTime,p,kind:'rap',type:'',st:'avenir',link:'',place:''})});
+    if(p.stage==='contacte'&&p.nextDate&&p.nextTime&&p.nextDate>=d1&&p.nextDate<=d2&&(p.nextDate+' '+p.nextTime)!==rdvKey)out.push({d:p.nextDate,t:p.nextTime,p,kind:'rap',type:'',st:'avenir',link:'',place:'',after:p.rdvShow||''})});
   return out.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t))}
 const PLAN_K={rdv:['🖥','RDV'],tel:['📞','RDV téléphonique'],rap:['⏰','Rappel']};
 function planRow(e,showDate){
-  const p=e.p,[ic,lab]=PLAN_K[e.kind];
+  const p=e.p,[ic,lab0]=PLAN_K[e.kind],lab=e.kind==='rap'&&e.after==='absent'?'Rappel (visio absente)':e.kind==='rap'&&e.after==='tenu'?'Rappel (après visio tenue)':lab0;
   const ty=e.kind==='rdv'&&e.type?' '+(RDV_T[e.type]||e.type):'';
   const stt=e.st==='decale'?'<span class="pill" style="background:#f6e7c8">🔁 déplacé</span>':e.st==='tenu'?'<span class="pill">✅ présent</span>':e.st==='absent'?'<span class="pill" style="background:#f6d9d5">⚠️ absent</span>':e.st==='passe'&&e.kind==='rdv'?'<span class="pill">❓ présence à renseigner</span>':'';
   const late=e.kind==='rap'&&new Date(e.d+'T'+e.t)<new Date()?' <span class="pill" style="background:#f6e7c8">en retard</span>':'';
@@ -1028,7 +1028,7 @@ function planningHTML(){
 function planItems(){
   const t=today(),items=[];
   S.prospects.forEach(p=>{
-    if(p.stage==='contacte'&&p.nextDate===t&&p.nextTime&&!p.optout)items.push({time:p.nextTime,p,k:p.rdvType==='tel'?'RDV téléphonique':'Rappel'});
+    if(p.stage==='contacte'&&p.nextDate===t&&p.nextTime&&!p.optout)items.push({time:p.nextTime,p,k:p.rdvType==='tel'?'RDV téléphonique':(p.rdvShow==='absent'?'Rappel (visio absente)':p.rdvShow==='tenu'?'Rappel (après visio tenue)':'Rappel')});
     if(p.stage==='rdv'&&p.rdvAt&&p.rdvAt.slice(0,10)===t)items.push({time:p.rdvAt.slice(11,16),p,k:'RDV '+RDV_T[rtype(p)]});
   });
   return items.sort((a,b)=>a.time.localeCompare(b.time));
@@ -3101,7 +3101,7 @@ function saveSnooze(){try{localStorage.setItem('aos_snooze',JSON.stringify(S.sno
 S.soonSeen={};
 function soonItems(){const now=new Date(),t=today(),hm=nowHM(),lim=new Date(now.getTime()+5*60000),hm5=pad(lim.getHours())+':'+pad(lim.getMinutes());const out=[];
   S.prospects.forEach(p=>{if(p.optout)return;
-    if(p.stage==='contacte'&&p.nextDate===t&&p.nextTime&&p.nextTime>hm&&p.nextTime<=hm5)out.push({id:p.id,k:p.rdvType==='tel'?'RDV téléphonique':'Rappel',time:p.nextTime,p});
+    if(p.stage==='contacte'&&p.nextDate===t&&p.nextTime&&p.nextTime>hm&&p.nextTime<=hm5)out.push({id:p.id,k:p.rdvType==='tel'?'RDV téléphonique':(p.rdvShow==='absent'?'Rappel (visio absente)':p.rdvShow==='tenu'?'Rappel (après visio tenue)':'Rappel'),time:p.nextTime,p});
     if(p.stage==='rdv'&&p.rdvAt&&p.rdvAt.slice(0,10)===t){const tt=p.rdvAt.slice(11,16);if(tt>hm&&tt<=hm5)out.push({id:p.id,k:'RDV '+RDV_T[rtype(p)],time:tt,p})}});
   return out.filter(x=>!S.soonSeen[x.id+x.time])}
 function soonCheck(){if(S.rdvOnly)return;let el=document.getElementById('soon');const L=S.loaded&&!S.err?soonItems():[];
