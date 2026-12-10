@@ -587,7 +587,7 @@ function callQueue(){
   const ageB=p=>{if(p.stage!=='a_contacter')return 0;const a=ageYears(p);return a===null?1:a<5?0:a<10?1:2};
   return S.prospects.filter(p=>!p.optout&&hasPhone(p.phone)&&!sk.includes(p.id)&&!mailWaiting(p)&&!(p.stage==='a_contacter'&&dead.has(phoneKey(p.phone)))&&!resting(p)&&(p.stage==='a_contacter'||(p.stage==='contacte'&&(!p.nextDate||p.nextDate<=t))||(mailBack(p)&&p.stage!=='stop'))&&!notYet(p)
     &&!(p.stage==='contacte'&&p.rdvAt&&!p.rdvShow&&(rtype(p))!=='tel')
-    &&(mob==='all'||(mob==='fixe'&&!isMobile(p.phone))||(mob==='mobile'&&isMobile(p.phone))))
+    &&(mob==='all'||(mob==='fixe'&&!isMobile(p.phone))||(mob==='mobile'&&isMobile(p.phone)))&&(!S.call.met||sectorOf(p)===S.call.met))
    .sort((a,b)=>rank(a)-rank(b)||ageB(a)-ageB(b)||(+isMobile(b.phone)-+isMobile(a.phone))||(a.stage==='contacte'&&b.stage==='contacte'?String(a.nextDate||'').localeCompare(String(b.nextDate||'')):0)||(+b.score||0)-(+a.score||0)||(+b.reviews||0)-(+a.reviews||0)||String(a.name).localeCompare(String(b.name)));
 }
 function callsOf(pid){return S.calls.filter(c=>c.prospectId===pid)}
@@ -1166,7 +1166,9 @@ function appelsHTML(){
   const kp=`<span class="pill" title="Décroché = une personne qui a répondu (même si elle raccroche). Objectif non négociable : ${gc[0]} par jour."><i class="zdot" style="background:${ZONE_C[zc]}"></i><b>${st.conv}</b> / ${gc[0]} décrochés</span><span class="pill" title="Vraie conversation = il a décroché et vous avez réellement échangé (hors raccroché au nez). Vert à partir de 60 % des décrochés, orange à partir de 40 %.">${zdot(convZone(convShare(st.real,st.conv)))}<b>${st.real}</b> vraies conversations${st.conv?' ('+pctS(st.real/st.conv)+')':''}</span><span class="pill" title="RDV placés (visio ou physique). Rouge : 0 · orange : 1 · vert : 2 à 4 · 5 et plus : le top. Minimum : ${MIN_RDV}.">${zdot(rdvZone(st.r))}<b>${st.r}</b> RDV${st.r>=TOP_RDV?' 🔥':''}</span><span class="pill muted"><b>${st.n}</b> appels passés</span><span class="pill"><b>${Q.length}</b> à appeler</span>${(n=>n?`<span class="pill muted" title="Appelées 2 fois sans réponse : elles reviennent dans ${REST_DAYS} jours, pour que tu appelles surtout des nouvelles fiches.">😴 ${n} au repos</span>`:'')(S.prospects.filter(p=>!p.optout&&hasPhone(p.phone)&&resting(p)).length)}<button class="btn sm${S.call.showRap?' primary':''}" data-act="rapl-toggle">À rappeler (${rapList().length})</button>`+trayBtns();
   const MOBO=[['all','Toutes (mobiles d\'abord)'],['mobile','Mobiles (06/07)'],['fixe','Fixes']];
   const filt=`<select data-act="mobsel" aria-label="Type de ligne" class="sm">${MOBO.map(([v,l])=>`<option value="${v}"${S.call.mob===v?' selected':''}>${l}</option>`).join('')}</select>`;
-  const bar=defiDrawer()+callSearchHTML(kp+filt);
+  const _m=S.call.met;S.call.met='';let _Q=[];try{_Q=callQueue()}catch(e){}S.call.met=_m;const _cnt={};_Q.forEach(p=>{const s=sectorOf(p);_cnt[s]=(_cnt[s]||0)+1});if(S.call.met&&_cnt[S.call.met]===undefined)_cnt[S.call.met]=0;
+  const metFilt=`<select data-act="metsel" aria-label="Métier" class="sm"><option value="">Tous les métiers (${_Q.length})</option>${Object.entries(_cnt).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<option value="${esc(s)}"${S.call.met===s?' selected':''}>${esc(s)} (${n})</option>`).join('')}</select>`;
+  const bar=defiDrawer()+callSearchHTML(kp+filt+metFilt);
   const above=presDrawer()+smsDrawer()+rdvCard()+wrapAlerts(dueBanner(1)+staleRdvBanner()+mailCard()+mailWaitCard()+absCard()+nrCard())+(S.lastRes?`<div class="lastres">Dernier appel : ${S.lastRes}</div>`:'');
   if(!cur)return above+bar+trayPanels()+rapPanelHTML()+`<div class="card"><b>Plus personne à appeler pour l'instant.</b><div class="muted sm">Importe une liste (onglet Données) ou attends les rappels programmés.</div></div>`;
   const hist=callsOf(cur.id).slice(-4).reverse();
@@ -3357,6 +3359,7 @@ document.addEventListener('change',e=>{
   if(t.id==='recf'){const f=t.files[0];if(f)recImport(f);return}
   if(t.id==='co'){S.call.obj=t.value;return}
   if(t.id==='cang'){S.call.angle=t.value;const keep={note:$('#cn')?$('#cn').value:'',obj:$('#co')?$('#co').value:'—',audio:$('#ca')?$('#ca').value:'',informed:$('#ci')?$('#ci').checked:false};Object.assign(S.call,keep);render()}
+  else if(t.dataset&&t.dataset.act==='metsel'){S.call.met=t.value;S.call.pid='';render()}
   else if(t.dataset&&t.dataset.act==='mobsel'){S.call.mob=t.value;S.call.pid='';render()}
   else if(t.id==='och'||t.id==='ovar'){S.out.note=$('#on')?$('#on').value:S.out.note;S.out.handle='';if(t.id==='och')S.out.ch=t.value;else S.out.variant=t.value;render()}
   else if(t.id==='stline'){S.st.line=t.value;render()}
