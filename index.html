@@ -848,6 +848,22 @@ function mailReplyAlert(){
   const ids=mailReplyPending().map(p=>p.id);S.mrSeen=S.mrSeen||[];
   const fresh=ids.filter(i=>!S.mrSeen.includes(i));
   if(fresh.length&&S.loaded){S.mrSeen=S.mrSeen.concat(fresh);S.presOpen=true;beep();toast('✉️ Réponse reçue : '+fresh.map(i=>(byId(i)||{}).name).filter(Boolean).join(', '))}}
+// ===== Simulateur de chantiers (volet droit, fermé par défaut, retirable) =====
+function fmtE(n){return Math.round(n).toLocaleString('fr-FR').replace(/\s/g,' ')+' €'}
+function simVals(s){const ch=Math.round(s.l*s.t/100),inv=(s.prix||0)+(s.pub||0),lo=ch*s.min,hi=ch*s.max;const rows=[20,40,60].map(function(r){const c=Math.round(s.l*r/100);return '<tr><td><b>'+r+' %</b></td><td>'+c+'</td><td>'+fmtE(c*s.min)+' à '+fmtE(c*s.max)+'</td></tr>'}).join('');const ratio=(inv>0&&lo>0)?('Même au plus bas, cela représente '+(lo/inv).toFixed(1).replace('.',',')+' fois votre investissement total ('+fmtE(inv)+').'):'';return{ch:ch,ca:fmtE(lo)+' à '+fmtE(hi),rows:rows,ratio:ratio}}
+function simCalc(){const g=function(id){const e=document.getElementById(id);return e?(+e.value||0):0};const s=S.sim=S.sim||{};s.l=g('simL');s.t=g('simT');s.min=g('simMin');s.max=g('simMax');s.prix=g('simPrix');s.pub=g('simPub');const v=simVals(s);const set=function(id,h){const e=document.getElementById(id);if(e)e.innerHTML=h};set('simLv',s.l);set('simTv',s.t+' %');set('simCh',v.ch);set('simCa',v.ca);set('simRows',v.rows);set('simRatio',v.ratio)}
+function simDrawer(){const s=S.sim=S.sim||{l:25,t:30,min:5000,max:12000,prix:3000,pub:4200};const v=simVals(s),open=!!S.simOpen;
+return '<style>#simd{position:fixed;top:0;right:0;height:100vh;width:min(420px,92vw);background:var(--surface,#fff);box-shadow:-8px 0 30px rgba(0,0,0,.18);z-index:901;transform:translateX(100%);transition:transform .28s ease;overflow-y:auto;padding:14px}#simd.on{transform:none}#simd-tab{position:fixed;top:68%;right:0;z-index:899;border:0;border-radius:10px 0 0 10px;background:#5d6b2f;color:#fff;font-weight:700;padding:12px 10px;cursor:pointer;box-shadow:-3px 3px 12px rgba(0,0,0,.2);writing-mode:vertical-rl}#simd-tab.hid{display:none}#simd label{display:block;font-weight:600;margin:12px 0 4px}#simd input[type=range]{width:100%}#simd .big{font-size:24px;font-weight:800;margin-bottom:6px}#simd table{width:100%;border-collapse:collapse;margin-top:10px}#simd td,#simd th{padding:6px;border-bottom:1px solid rgba(0,0,0,.1);text-align:left;font-size:13px}</style>'
++'<button type="button" id="simd-tab" class="'+(open?'hid':'')+'" data-act="sim-toggle">🧮 Simulateur</button>'
++'<aside id="simd" class="'+(open?'on':'')+'"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b>🧮 Simulateur de chantiers</b><button type="button" class="btn sm" data-act="sim-toggle">Réduire ✕</button></div>'
++'<label>Demandes qualifiées reçues : <span id="simLv">'+s.l+'</span></label><input type="range" id="simL" min="5" max="60" step="1" value="'+s.l+'" oninput="simCalc()">'
++'<div class="row" style="gap:6px;margin-top:4px"><button type="button" class="btn sm" onclick="document.getElementById(\'simL\').value=20;simCalc()">20</button><button type="button" class="btn sm" onclick="document.getElementById(\'simL\').value=30;simCalc()">30</button></div>'
++'<label>Taux de signature : <span id="simTv">'+s.t+' %</span></label><input type="range" id="simT" min="5" max="80" step="5" value="'+s.t+'" oninput="simCalc()">'
++'<label>Montant d\'un chantier, mini et maxi (€)</label><div class="row" style="gap:6px"><input type="number" id="simMin" value="'+s.min+'" step="500" oninput="simCalc()" style="width:48%"><input type="number" id="simMax" value="'+s.max+'" step="500" oninput="simCalc()" style="width:48%"></div>'
++'<div style="margin-top:14px;padding:12px;border-radius:12px;background:rgba(93,107,47,.12)"><div>Chantiers signés</div><div class="big" id="simCh">'+v.ch+'</div><div>Chiffre d\'affaires potentiel</div><div class="big" id="simCa">'+v.ca+'</div><div id="simRatio" style="font-size:13px">'+v.ratio+'</div></div>'
++'<table><thead><tr><th>Taux</th><th>Chantiers</th><th>Chiffre d\'affaires</th></tr></thead><tbody id="simRows">'+v.rows+'</tbody></table>'
++'<label>Investissement : prestation et budget pub sur 90 jours (€)</label><div class="row" style="gap:6px"><input type="number" id="simPrix" value="'+s.prix+'" step="100" oninput="simCalc()" style="width:48%"><input type="number" id="simPub" value="'+s.pub+'" step="100" oninput="simCalc()" style="width:48%"></div>'
++'<p style="font-size:12px;opacity:.7;margin-top:12px">Simulation indicative, selon le taux de signature réel du client. Ce n\'est pas un engagement sur ses signatures.</p></aside>'}
 function presDrawer(){
   mailReplyAlert();
   const body=showCallCard()+presNrCard()+remindCard()+mailReplyCards(),n=showCallDue().length+(S.remind&&byId(S.remind.id)?1:0)+(S.presNr&&byId(S.presNr)?1:0)+mailReplyPending().length;
@@ -1169,7 +1185,7 @@ function appelsHTML(){
   const _m=S.call.met;S.call.met='';let _Q=[];try{_Q=callQueue()}catch(e){}S.call.met=_m;const _cnt={};_Q.forEach(p=>{const s=sectorOf(p);_cnt[s]=(_cnt[s]||0)+1});if(S.call.met&&_cnt[S.call.met]===undefined)_cnt[S.call.met]=0;
   const metFilt=`<select data-act="metsel" aria-label="Métier" class="sm"><option value="">Tous les métiers (${_Q.length})</option>${Object.entries(_cnt).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<option value="${esc(s)}"${S.call.met===s?' selected':''}>${esc(s)} (${n})</option>`).join('')}</select>`;
   const bar=defiDrawer()+callSearchHTML(kp+filt+metFilt);
-  const above=presDrawer()+smsDrawer()+rdvCard()+wrapAlerts(dueBanner(1)+staleRdvBanner()+mailCard()+mailWaitCard()+absCard()+nrCard())+(S.lastRes?`<div class="lastres">Dernier appel : ${S.lastRes}</div>`:'');
+  const above=presDrawer()+simDrawer()+smsDrawer()+rdvCard()+wrapAlerts(dueBanner(1)+staleRdvBanner()+mailCard()+mailWaitCard()+absCard()+nrCard())+(S.lastRes?`<div class="lastres">Dernier appel : ${S.lastRes}</div>`:'');
   if(!cur)return above+bar+trayPanels()+rapPanelHTML()+`<div class="card"><b>Plus personne à appeler pour l'instant.</b><div class="muted sm">Importe une liste (onglet Données) ou attends les rappels programmés.</div></div>`;
   const hist=callsOf(cur.id).slice(-4).reverse();
   const mob=isMobile(cur.phone);
@@ -3246,7 +3262,7 @@ document.addEventListener('click',async e=>{
   if(a==='sms-showtok'){try{const {data}=await DB.sb.rpc('sms_token');S.smsTok=data||'(jeton indisponible)'}catch(e){S.smsTok='(jeton indisponible)'}smsPaint();return}
   if(a==='sms-copytok'){try{await navigator.clipboard.writeText(S.smsTok||'');toast('Jeton copié')}catch(e){}return}
   if(a==='sms-cancel'){const id=b.dataset.id;try{await DB.sb.from('sms_file').update({status:'annule',updated_at:new Date().toISOString()}).eq('id',id).eq('status','programme')}catch(e){}await smsLoad();return}
-  if(a==='pres-toggle'){S.presOpen=!S.presOpen;const d=$('#presd'),t=$('#presd-tab');if(d)d.classList.toggle('on',S.presOpen);if(t)t.classList.toggle('hid',S.presOpen);return}
+  if(a==='sim-toggle'){S.simOpen=!S.simOpen;const d=$('#simd'),t=$('#simd-tab');if(d)d.classList.toggle('on',S.simOpen);if(t)t.classList.toggle('hid',S.simOpen);return}   if(a==='pres-toggle'){S.presOpen=!S.presOpen;const d=$('#presd'),t=$('#presd-tab');if(d)d.classList.toggle('on',S.presOpen);if(t)t.classList.toggle('hid',S.presOpen);return}
   if(a==='callnext'){callNext();return}
   if(a==='showcall'){const p=byId(b.dataset.id),r=b.dataset.r;if(p){const patch={showCallFor:p.rdvAt,showCall:{t:new Date().toISOString(),res:r}};Object.assign(p,patch);DB.update('prospects',p.id,patch).catch(()=>{});logEv(p,'msg','Appel de présence : '+(r==='ok'?'joint, il confirme':r==='nr'?'pas joint (message laissé)':'ignoré'));if(r==='nr'){S.presNr=p.id;S.presNrTxt='';S.presOpen=true}}render();return}
   if(a==='presnr-done'){const p=S.presNr&&byId(S.presNr);if(p)logEv(p,'msg','Message envoyé : pas joint, créneau à confirmer');S.presNr='';S.presNrTxt='';render();return}
