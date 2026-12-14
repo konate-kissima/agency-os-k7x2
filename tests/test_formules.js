@@ -35,3 +35,24 @@ const path = require('path'), fs = require('fs');
   ok(errs.length === 0, 'aucune erreur JS ' + errs.join(';'));
   await b.close();
 })();
+// file d'appels : isolation / maçonnerie avant plomberie, chauffage puis menuiserie
+(async () => {
+  const b = await chromium.launch();
+  const pg = await (await b.newContext()).newPage();
+  const errs = [];
+  pg.on('pageerror', e => errs.push('pageerror: ' + e.message));
+  const tmp = fs.mkdtempSync('/tmp/aos-');
+  fs.copyFileSync(path.resolve(__dirname, '../index.html'), tmp + '/index.html');
+  fs.writeFileSync(tmp + '/config.js', 'window.AOS_CONFIG={url:"",key:""};');
+  await pg.goto('file://' + tmp + '/index.html'); await pg.waitForSelector('.chal');
+  const order = await pg.evaluate(() => {
+    const mk = (id, naf) => ({ id, name: id, stage: 'a_contacter', phone: '0612345678', naf, score: 0, reviews: 0 });
+    S.prospects = [mk('menu', '43.32A'), mk('chauf', '43.22B'), mk('plomb', '43.22A'), mk('isol', '43.29A'), mk('maco', '43.99C'), mk('autre', '99.99Z')];
+    S.calls = []; S.call.skip = []; S.call.mob = 'all'; S.call.met = '';
+    return callQueue().map(p => p.id);
+  });
+  const ok2 = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
+  ok2(order.indexOf('isol') < order.indexOf('plomb') && order.indexOf('maco') < order.indexOf('plomb') && order.indexOf('plomb') < order.indexOf('chauf') && order.indexOf('chauf') < order.indexOf('menu'), 'file d\'appels : isolation et maçonnerie, puis plomberie, chauffage, menuiserie en dernier (' + order.join(',') + ')');
+  ok2(errs.length === 0, 'aucune erreur JS (file) ' + errs.join(';'));
+  await b.close();
+})();

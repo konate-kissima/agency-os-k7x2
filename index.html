@@ -571,6 +571,9 @@ async function guard(fn){try{await fn();return true}catch(e){toast('Erreur : '+(
 const saveP=(id,patch)=>guard(async()=>{await DB.update('prospects',id,patch);Object.assign(byId(id)||{},patch)});
 
 /* ================= file d'appels ================= */
+// ordre des métiers dans la file (d'après les RDV obtenus par appel : isolation et maçonnerie d'abord, menuiserie en dernier) ; 3 = autres métiers
+const NAF_PRIO={'43.29A':0,'43.99C':0,'43.22A':1,'43.21A':2,'43.22B':3,'43.32A':5};
+const nafP=p=>{const v=NAF_PRIO[String(p.naf||'')];return v===undefined?3:v};
 const RAPPEL_CAP=45; // au-delà, les nouvelles fiches passent devant : les rappels ne mangent pas toute la journée
 const SLOT_L={m:'matin tôt (avant 11 h)',d:'midi / après-midi (11 h–17 h)',s:'fin de journée (après 17 h)'};
 const slotOf=h=>h<11?'m':h<17?'d':'s';
@@ -588,7 +591,7 @@ function callQueue(){
   return S.prospects.filter(p=>!p.optout&&hasPhone(p.phone)&&!sk.includes(p.id)&&!mailWaiting(p)&&!(p.stage==='a_contacter'&&dead.has(phoneKey(p.phone)))&&!resting(p)&&(p.stage==='a_contacter'||(p.stage==='contacte'&&(!p.nextDate||p.nextDate<=t))||(mailBack(p)&&p.stage!=='stop'))&&!notYet(p)
     &&!(p.stage==='contacte'&&p.rdvAt&&!p.rdvShow&&(rtype(p))!=='tel')
     &&(mob==='all'||(mob==='fixe'&&!isMobile(p.phone))||(mob==='mobile'&&isMobile(p.phone)))&&(!S.call.met||sectorOf(p)===S.call.met))
-   .sort((a,b)=>rank(a)-rank(b)||ageB(a)-ageB(b)||(+isMobile(b.phone)-+isMobile(a.phone))||(a.stage==='contacte'&&b.stage==='contacte'?String(a.nextDate||'').localeCompare(String(b.nextDate||'')):0)||(+b.score||0)-(+a.score||0)||(+b.reviews||0)-(+a.reviews||0)||String(a.name).localeCompare(String(b.name)));
+   .sort((a,b)=>rank(a)-rank(b)||ageB(a)-ageB(b)||nafP(a)-nafP(b)||(+isMobile(b.phone)-+isMobile(a.phone))||(a.stage==='contacte'&&b.stage==='contacte'?String(a.nextDate||'').localeCompare(String(b.nextDate||'')):0)||(+b.score||0)-(+a.score||0)||(+b.reviews||0)-(+a.reviews||0)||String(a.name).localeCompare(String(b.name)));
 }
 function callsOf(pid){return S.calls.filter(c=>c.prospectId===pid)}
 // type réel du RDV : celui enregistré, sinon celui du dernier appel qui a pris un RDV (jamais « visio » par défaut si c'était un RDV téléphonique)
