@@ -490,7 +490,7 @@ RDV
 
 Un non est normal : remercie, enchaîne le suivant.`}
 };
-const DEF_SETTINGS={mailFrom:'kissima.closing@gmail.com',meetLink:'https://meet.google.com/yaa-rnwr-igk',videoUrl:'https://konate-kissima.github.io/agency-os-k7x2/video/',prepUrl:'https://konate-kissima.github.io/agency-os-k7x2/rdv/',angle:'Q',pilotPrice:3000,normalPrice:4000,budgetDay:30,minMonths:3,recordText:'Cet appel peut être enregistré pour ma formation. Dites-le-moi si vous préférez que non.',scripts:DEF_SCRIPTS};
+const DEF_SETTINGS={mailFrom:'kissima.closing@gmail.com',meetLink:'https://meet.google.com/yaa-rnwr-igk',videoUrl:'https://konate-kissima.github.io/agency-os-k7x2/video/',prepUrl:'https://konate-kissima.github.io/agency-os-k7x2/rdv/',angle:'Q',pilotPrice:2000,normalPrice:4000,budgetDay:30,minMonths:3,recordText:'Cet appel peut être enregistré pour ma formation. Dites-le-moi si vous préférez que non.',scripts:DEF_SCRIPTS};
 const CHECK=[['contrat','Contrat signé + 1er paiement'],['page','Page Facebook du client prête'],['bm','Accès partenaire au Business Manager / compte pub du client'],['pay','Moyen de paiement du client sur le compte pub'],['form','Formulaire de leads (3 questions de qualification)'],['crea','Créatives (3 variantes) validées par le client'],['alerte','Alerte lead (SMS/WhatsApp au client) + rappel du lead en moins de 5 min'],['launch','Campagne lancée (date = début des 14 jours sans toucher)'],['j14','Revue à J+14'],['cas','Accord écrit pour le cas d\'étude']];
 const OUT_CH=[['dm_insta','DM Instagram'],['dm_fb','DM Facebook'],['dm_lin','DM LinkedIn'],['video','Vidéo personnalisée (Loom, 45 s)'],['email','Email']];
 const OUT_RES=[['sent','Envoyé','primary'],['reply','A répondu',''],['rdv','RDV pris','primary'],['no','Pas intéressé',''],['stop','Ne plus contacter','danger']];
@@ -3562,7 +3562,7 @@ async function todoAdd(text,extra){
   if(await guard(()=>DB.set('settings',id,doc))){(S.todos=S.todos||[]).push({id,...doc});rhythmRender()}}
 /* ================= fiche de RDV (fenêtre partageable, sans menu) ================= */
 S.rdvOnly=(()=>{const m=String(location.hash||'').match(/^#rdv=(.+)$/);try{return m?decodeURIComponent(m[1]):''}catch(e){return ''}})();
-const RDVO={n:15,jours:90,f1:1500,f2:1500,min:30,prol:30,garantie:'rembourse'};
+const RDVO={n:20,jours:90,f1:1000,f2:1000,pct:10,min:30,prol:30,garantie:'rembourse'};
 const rdvOffer=()=>({...RDVO,...(settings().rdvOffer||{})});
 const RQ=[
  {g:'Votre activité',items:[
@@ -3593,14 +3593,15 @@ const RSCEN=[['Prudent',50,30],['Normal',35,45],['Favorable',25,60]];
 const rcheck=()=>{const o=rdvOffer();return [
  'Zone d\'intervention du pilote','Capacité de chantiers par mois, et qui pose','Rappel de chaque demande dans l\'heure ouvrée','Accès aux comptes publicitaires','Annonces validées sous 48 h','Date de mise en ligne',
  `Engagement : ${o.n} demandes qualifiées en ${o.jours} jours, prolongation de ${o.prol} jours sans frais`,
- `Honoraires : ${money(o.f1)} à la signature, ${money(o.f2)} à la ${o.n}e demande, par virement. Budget Meta minimum ${o.min} € par jour, payé directement à Meta`]};
+ `Honoraires, formule A : ${money(o.f1)} à la signature, ${money(o.f2)} à la ${o.n}e demande. Formule B : ${money(o.f1)} à la signature, puis ${o.pct} % de chaque devis signé. Par virement. Budget Meta minimum ${o.min} € par jour, payé directement à Meta`]};
+const rfFormule=f=>/Formule B/i.test(String((f&&f.formule)||''))?'B':'A';
 const rfn=(f,k,d)=>{const v=parseFloat(f[k]);return isFinite(v)&&v>=0?v:d};
 function rfSim(f,strict){
   const o=rdvOffer(),bud=rfn(f,'sim_budget',strict?NaN:o.min),pan=rfn(f,'panier',strict?NaN:12000),mar=rfn(f,'marge',strict?NaN:20)/100,sig=rfn(f,'taux',strict?NaN:25)/100;
   if([bud,pan,mar,sig].some(x=>!isFinite(x)))return null;
-  const total=bud*o.jours,fee=o.f1+o.f2;
-  return RSCEN.map((s,i)=>{const cpl=rfn(f,'cpl'+i,s[1])||1,q=rfn(f,'qual'+i,s[2])/100,raw=total/cpl,qual=raw*q,signed=qual*sig,ca=signed*pan,gm=ca*mar;
-    return {name:s[0],cpl,qp:Math.round(q*100),qual,cpq:qual>0?total/qual:0,signed,ca,gm,net:gm-total-fee,total,ok:qual>=o.n}});
+  const total=bud*o.jours,frm=rfFormule(f);
+  return RSCEN.map((s,i)=>{const cpl=rfn(f,'cpl'+i,s[1])||1,q=rfn(f,'qual'+i,s[2])/100,raw=total/cpl,qual=raw*q,signed=qual*sig,ca=signed*pan,gm=ca*mar,fee=frm==='B'?o.f1+o.pct/100*ca:o.f1+o.f2;
+    return {name:s[0],cpl,qp:Math.round(q*100),qual,cpq:qual>0?total/qual:0,signed,ca,gm,net:gm-total-fee,fee,frm,total,ok:qual>=o.n}});
 }
 function rfChipsH(it,k,opts,multi){return `<div class="rf-chips" data-k="${k}" data-multi="${multi?1:0}">${opts.map(x=>`<button type="button" class="rf-chip" data-v="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('')}</div>`}
 function rfFieldH(it){
@@ -3629,7 +3630,8 @@ function rfHTML(p){
   <section id="rfc"><h2>La demande qualifiée : critère par critère</h2><p class="rf-why">Une demande qualifiée remplit ces six critères. Chacun vous convient-il ?</p>${ch}
    <div class="rf-q"><span class="rf-ql">Vérification du numéro (critère 6)</span><p class="rf-why">Option 1 : code SMS dans notre formulaire. Option 2 : votre équipe confirme par rappel (recommandée, aucun coût).</p>${rfChipsH(null,'verif',['Option 1 · code SMS','Option 2 · confirmation par rappel','À trancher plus tard'],false)}</div></section>
   <section id="rfs"><h2>Simulation avec vos chiffres</h2><p class="rf-why">Ce que peuvent représenter ${o.n} demandes avec vos chiffres (valeurs d'exemple tant que vos réponses sont vides).</p>
-   <div class="rf-card rf-unitrow"><div><label class="rf-ql" for="sim_budget">Budget Meta par jour</label><div class="rf-unit"><input type="number" inputmode="decimal" id="sim_budget" data-k="sim_budget" placeholder="${o.min}"><span>€</span></div></div><div><span class="rf-ql">Durée</span><div class="rf-unit"><span>${o.jours} jours · honoraires ${money(o.f1+o.f2)}</span></div></div></div>
+   <div class="rf-card rf-unitrow"><div><label class="rf-ql" for="sim_budget">Budget Meta par jour</label><div class="rf-unit"><input type="number" inputmode="decimal" id="sim_budget" data-k="sim_budget" placeholder="${o.min}"><span>€</span></div></div><div><span class="rf-ql">Durée</span><div class="rf-unit"><span>${o.jours} jours · formule A ${money(o.f1+o.f2)} · formule B ${money(o.f1)} + ${o.pct} % des devis</span></div></div></div>
+   <div class="rf-q"><span class="rf-ql">Formule choisie</span><p class="rf-why">A : un paiement fixe à la ${o.n}e demande qualifiée. B : un pourcentage de chaque devis signé.</p>${rfChipsH(null,'formule',['Formule A · '+money(o.f1)+' + '+money(o.f2)+' à la '+o.n+'e demande','Formule B · '+money(o.f1)+' + '+o.pct+' % des devis signés'],false)}</div>
    <div class="rf-sc">${sc}</div><p class="rf-note">Estimations de travail, pas des promesses.</p></section>
   <section id="rfk"><h2>Ce que nous validons</h2><p class="rf-why">Les points validés sont cochés.</p><div class="rf-card rf-checks">${ck}</div></section>
   <section id="rff"><h2>Fin de rendez-vous</h2><div class="rf-q"><label class="rf-ql" for="f_notes_libres">Remarques et points de vigilance</label><textarea id="f_notes_libres" data-k="notes_libres" rows="4"></textarea></div>
@@ -3697,13 +3699,13 @@ function rfCR(p,f){
   add('Décision',f.decision);add('Prestations prioritaires',f.prio);
   if(f.panier||f.marge||f.taux)L.push('Chiffres : panier '+(f.panier?money(f.panier):'?')+', marge '+(f.marge?f.marge+' %':'?')+', signature '+(f.taux?f.taux+' %':'?'));
   add('Capacité',f.capa&&f.capa+' chantiers par mois');add('Zone',f.zone);add('Origine des devis',f.sources);add('Coût actuel par demande',f.coutactuel);add('Rappel des demandes',f.rappel);
-  add('Accès aux comptes',f.acces);add('Validation des annonces',f.valideur);add('Mise en ligne',f.miseenligne);add('Vérification du numéro',f.verif);
+  add('Accès aux comptes',f.acces);add('Validation des annonces',f.valideur);add('Mise en ligne',f.miseenligne);add('Vérification du numéro',f.verif);add('Formule choisie',f.formule);
   const mods=RCRITS.map((c,i)=>f['crit'+i]&&f['crit'+i]!=='Validé'?c[0]+' : '+f['crit'+i]+(f['critnote'+i]?' ('+f['critnote'+i]+')':''):'').filter(Boolean);
   const notes=RCRITS.map((c,i)=>f['crit'+i]==='Validé'&&f['critnote'+i]?c[0]+' : '+f['critnote'+i]:'').filter(Boolean);
   if(mods.length)L.push('Critères à reprendre : '+mods.join(' ; '));
   if(notes.length)L.push('Précisions : '+notes.join(' ; '));
   const sim=rfSim(f,true);
-  if(sim){const s=sim[0];L.push('Simulation prudente : '+s.qual.toFixed(0)+' demandes qualifiées, environ '+s.signed.toFixed(1)+' chantiers, '+money(s.ca)+' de chiffre d\'affaires, '+money(s.gm)+' de marge brute, '+money(s.total)+' de publicité et '+money(o.f1+o.f2)+' d\'honoraires, soit '+(s.net>=0?'+':'−')+money(Math.abs(s.net))+' de résultat.')}
+  if(sim){const s=sim[0];L.push('Simulation prudente : '+s.qual.toFixed(0)+' demandes qualifiées, environ '+s.signed.toFixed(1)+' chantiers, '+money(s.ca)+' de chiffre d\'affaires, '+money(s.gm)+' de marge brute, '+money(s.total)+' de publicité et '+money(s.fee)+' d\'honoraires, soit '+(s.net>=0?'+':'−')+money(Math.abs(s.net))+' de résultat.')}
   const ok=rcheck().filter((c,i)=>f['chk'+i]),no=rcheck().filter((c,i)=>!f['chk'+i]);
   if(ok.length)L.push('Points validés : '+ok.join(' ; '));
   if(no.length)L.push('Points non abordés : '+no.join(' ; '));
@@ -3717,10 +3719,11 @@ function rfMsg(p,f){
   L.push('*Tri des demandes*','Seules les demandes conformes aux critères validés ensemble comptent'+(f.verif?' ; numéro vérifié : '+String(f.verif).replace(/^Option \d · /,'')+'.':'.'),'');
   L.push('*Ce que je gère*','Créatives, annonces, formulaire et suivi. Vous validez les annonces sous 48 h. Tous les 14 jours, j\'analyse les créatives : j\'optimise celles qui fonctionnent, j\'arrête les autres et j\'en lance de nouvelles. Bilans à 30, 60 et 90 jours.','');
   L.push('*Budget publicitaire*','À votre charge, directement auprès de Meta'+(f.sim_budget?' (simulé à '+f.sim_budget+' € par jour)':' (minimum '+o.min+' € par jour)')+'. Il est plafonné par jour et je le suis chaque semaine.','');
-  L.push('*Honoraires*',money(o.f1)+' au lancement, '+money(o.f2)+' à la '+o.n+'e demande qualifiée.','');
-  L.push('*Garantie*',o.garantie==='rembourse'?`Si les ${o.n} demandes ne sont pas atteintes (${o.jours} jours + ${o.prol} jours de prolongation), je vous rembourse les ${money(o.f1)} du lancement.`:`Si les ${o.n} demandes ne sont pas atteintes (${o.jours} jours + ${o.prol} jours de prolongation), le second versement n'est pas dû.`,'');
+  const frm=rfFormule(f);
+  L.push('*Honoraires*',frm==='B'?money(o.f1)+' au lancement, puis '+o.pct+' % du montant de chaque devis signé issu des demandes.':money(o.f1)+' au lancement, '+money(o.f2)+' à la '+o.n+'e demande qualifiée.','');
+  L.push('*Garantie*',o.garantie==='rembourse'?`Si les ${o.n} demandes ne sont pas atteintes (${o.jours} jours + ${o.prol} jours de prolongation), je vous rembourse les ${money(o.f1)} du lancement.`:`Si les ${o.n} demandes ne sont pas atteintes (${o.jours} jours + ${o.prol} jours de prolongation), ${frm==='B'?'aucun pourcentage n\'est dû':'le second versement n\'est pas dû'}.`,'');
   const sim=rfSim(f,true);
-  if(sim){const s=sim[0];L.push('*Simulation prudente*','Hypothèses : '+Math.round(s.cpl)+' € par demande brute, '+s.qp+' % de demandes qualifiées, '+(f.taux||'?')+' % de signature. Environ '+money(s.gm)+' de marge brute, moins environ '+money(s.total)+' de publicité et '+money(o.f1+o.f2)+' d\'honoraires, soit environ '+money(Math.max(0,s.net))+' de bénéfice.','')}
+  if(sim){const s=sim[0];L.push('*Simulation prudente*','Hypothèses : '+Math.round(s.cpl)+' € par demande brute, '+s.qp+' % de demandes qualifiées, '+(f.taux||'?')+' % de signature. Environ '+money(s.gm)+' de marge brute, moins environ '+money(s.total)+' de publicité et '+money(s.fee)+' d\'honoraires, soit environ '+money(Math.max(0,s.net))+' de bénéfice.','')}
   if(f.rdvdate)L.push('Prochain échange : '+f.rdvdate+'.','');
   L.push('Je reste disponible quand vous voulez avancer.');
   return L.join('\n')}
@@ -3728,7 +3731,8 @@ function rfAccord(p,f){
   const o=rdvOffer(),crit=RCRITS.map((c,i)=>{let t=c[1];if(i===3)t='Située dans la zone d\'intervention : '+(f.zone||'[à compléter]')+'.';if(i===5)t='Téléphone et email valides, demande de rappel cochée, numéro vérifié par '+(/Option 1/.test(f.verif||'')?'code SMS dans le formulaire.':/Option 2/.test(f.verif||'')?'confirmation lors du rappel.':'[à compléter].');if(f['crit'+i]==='À modifier'&&f['critnote'+i])t+=' [à ajuster : '+f['critnote'+i]+']';return (i+1)+'. '+t}).join('\n');
   const prod=Array.isArray(f.prio)&&f.prio.length?f.prio.join(', '):'[à compléter]';
   const rep=[p.dirigeant||p.contact,p.dirigeant_role].filter(Boolean).join(', ').replace(/\s*\(.*?\)/g,'');
-  const garantie=o.garantie==='rembourse'?`le Prestataire rembourse le premier versement de ${money(o.f1)} et le second n'est pas dû`:`le second versement n'est pas dû`;
+  const frm=rfFormule(f),sec=frm==='B'?'aucun pourcentage n\'est dû':'le second versement n\'est pas dû';
+  const garantie=o.garantie==='rembourse'?`le Prestataire rembourse le premier versement de ${money(o.f1)} et ${frm==='B'?sec:'le second n\'est pas dû'}`:sec;
   return `ACCORD DE COLLABORATION – PLAN PILOTE DE DEMANDES DE DEVIS
 
 Entre Kissima Konaté, [adresse à compléter], ci-après « le Prestataire »,
@@ -3748,7 +3752,7 @@ Une demande est comptée dès sa réception et la vérification du numéro. Le C
 Le Prestataire s'engage sur ${o.n} demandes de devis qualifiées en ${o.jours} jours. Si l'objectif n'est pas atteint, la période est prolongée de ${o.prol} jours sans frais. S'il n'est toujours pas atteint, ${garantie}, sous réserve que le Client ait respecté les engagements de l'article 6.
 
 4. Honoraires
-${money(o.f1+o.f2)} en deux versements par virement : ${money(o.f1)} à la signature, puis ${money(o.f2)} à la ${o.n}e demande qualifiée. TVA : [à compléter].
+${frm==='B'?`${money(o.f1)} à la signature par virement, puis ${o.pct} % du montant de chaque devis signé issu d'une demande qualifiée, payable [à préciser : à la signature du devis ou à l'encaissement]. TVA : [à compléter].`:`${money(o.f1+o.f2)} en deux versements par virement : ${money(o.f1)} à la signature, puis ${money(o.f2)} à la ${o.n}e demande qualifiée. TVA : [à compléter].`}
 
 5. Budget publicitaire
 Minimum ${o.min} € par jour (environ ${money(o.min*o.jours)} sur ${o.jours} jours), payé directement à Meta par le Client.

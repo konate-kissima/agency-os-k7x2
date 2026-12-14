@@ -49,7 +49,7 @@ const path = require('path'), fs = require('fs');
   await A.goto(url); await A.waitForSelector('.chal'); await A.evaluate(() => { S.chal = false; render() }); await A.waitForSelector('nav.tabs');
   const r = await A.evaluate(() => { const p = byId('R1'); return { stage: p.stage, nd: p.nextDate, out: p.rdvOut, show: p.rdvShow }; });
   ok(r.stage === 'contacte' && /^\d{4}-\d\d-\d\d$/.test(r.nd), 'décision « Il réfléchit » : en attente avec date de rappel ' + r.nd);
-  ok(r.out && /Konaté Kissima, Instinct Agency/.test(r.out.msg) && /1[\s\u202f\u00a0]500/.test(r.out.msg) && /78, 91, 28/.test(r.out.msg), 'message WhatsApp généré (signature, honoraires, zone)');
+  ok(r.out && /Konaté Kissima, Instinct Agency/.test(r.out.msg) && /1[\s\u202f\u00a0]000/.test(r.out.msg) && /78, 91, 28/.test(r.out.msg), 'message WhatsApp généré (signature, honoraires, zone)');
   ok(r.out && /Prudent|simulation prudente/i.test(r.out.cr) && /zone à revoir/.test(r.out.cr), 'compte rendu généré (simulation, critère à reprendre)');
   ok(r.out && /ACCORD DE COLLABORATION/.test(r.out.accord) && /78, 91, 28/.test(r.out.accord) && /confirmation lors du rappel/.test(r.out.accord) && /rembourse le premier versement/.test(r.out.accord) && /934 123 209/.test(r.out.accord), 'accord généré avec les champs remplis');
   await A.evaluate(() => openProspect('R1'));

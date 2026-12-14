@@ -15,7 +15,7 @@ const path = require('path'), fs = require('fs');
   const t = await pg.locator('#dlg').innerText();
   ok(t.includes('Préparer le rendez-vous'), 'fiche RDV : bloc « Préparer le rendez-vous »');
   const inner = await pg.locator('#dlg .script').textContent();
-  ok(inner.includes('3000') && !inner.includes('{prix_pilote}'), 'prix pilote injecté');
+  ok(inner.includes('2000') && !inner.includes('{prix_pilote}'), 'prix pilote injecté');
   ok(inner.includes('DÉCOUVERTE') && inner.includes('MON OFFRE'), 'trame + offre présentes');
   await pg.evaluate(() => { document.getElementById('dlg').close(); S.tab = 'scripts'; render() });
   ok(await pg.locator('#s-rdv').count() === 1 && await pg.locator('#s-offer').count() === 1, 'onglet Scripts : trame RDV et offre éditables');
