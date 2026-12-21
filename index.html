@@ -4036,4 +4036,19 @@ window.addEventListener('resize',sched);
 setTimeout(layout,300);setTimeout(layout,1500);
 })();
 </script>
+<script>
+/* Un seul bouton « Outils » à droite : les 5 volets (À faire, Simulateur, SMS auto, Préqualif, Mes stats) s'ouvrent depuis ce menu */
+(function(){
+var st=document.createElement('style');st.textContent='button[id$="-tab"]:not(#toolsb){display:none!important}#toolsb{position:fixed;top:92px;right:0;z-index:899;border:0;border-radius:10px 0 0 10px;background:#566a1b;color:#fff;font-weight:700;padding:12px 10px;cursor:pointer;box-shadow:-3px 3px 12px rgba(0,0,0,.2);writing-mode:vertical-rl;display:none}#toolsm{position:fixed;top:92px;right:44px;z-index:900;background:#fff;border:1px solid #e0e3d3;border-radius:12px;box-shadow:0 18px 40px -18px rgba(28,35,20,.5);padding:6px;display:none;min-width:190px}#toolsm button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:8px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;color:#1c2314}#toolsm button:hover{background:#eef1df}';
+document.head.appendChild(st);
+var b=document.createElement('button');b.id='toolsb';b.type='button';b.textContent='🧰 Outils';b.setAttribute('aria-haspopup','true');
+var m=document.createElement('div');m.id='toolsm';m.setAttribute('role','menu');
+document.body.appendChild(b);document.body.appendChild(m);
+function items(){return Array.prototype.slice.call(document.querySelectorAll('button[id$="-tab"]')).filter(function(x){return x.id!=='toolsb'})}
+b.addEventListener('click',function(e){e.stopPropagation();if(m.style.display==='block'){m.style.display='none';return}
+ m.innerHTML='';items().forEach(function(t){var o=document.createElement('button');o.setAttribute('role','menuitem');o.textContent=t.textContent.trim();o.addEventListener('click',function(ev){ev.stopPropagation();m.style.display='none';t.click()});m.appendChild(o)});m.style.display='block'});
+document.addEventListener('click',function(e){if(m.style.display==='block'&&!e.target.closest('#toolsm'))m.style.display='none'});
+setInterval(function(){b.style.display=items().length?'block':'none'},800);
+})();
+</script>
 </body></html>
