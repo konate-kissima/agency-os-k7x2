@@ -1,0 +1,36 @@
+name: Auditer les sites des prospects
+on:
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "1 = rapport seulement, 0 = écrire le score sur les fiches"
+        default: "1"
+      min_year:
+        description: "Société créée à partir de (année)"
+        default: "2019"
+      limit:
+        description: "Nombre max de sites (0 = tous)"
+        default: "0"
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python audit_sites.py
+        working-directory: scripts
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          DRY: ${{ github.event.inputs.dry || '1' }}
+          MIN_YEAR: ${{ github.event.inputs.min_year || '2019' }}
+          LIMIT: ${{ github.event.inputs.limit || '0' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: site_audit_report
+          path: scripts/site_audit_report.md
