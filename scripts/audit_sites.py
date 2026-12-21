@@ -38,13 +38,24 @@ def audit(url):
         url = "http://" + url
     issues, score = [], 0
     t0 = time.time()
-    try:
-        r = requests.get(url, headers=UA, timeout=12, allow_redirects=True)
-    except Exception as e:
-        return 100, ["Site inaccessible (" + type(e).__name__ + ")"]
+    r = None; err = ""
+    for attempt in range(2):
+        try:
+            t0 = time.time()
+            r = requests.get(url, headers=UA, timeout=20, allow_redirects=True); break
+        except requests.exceptions.SSLError:
+            return 60, ["Certificat de sécurité invalide (le navigateur affiche un avertissement)"]
+        except Exception as e:
+            err = type(e).__name__; time.sleep(2)
+    if r is None:
+        if "InvalidURL" in err or "MissingSchema" in err:
+            return 0, ["Adresse du site invalide : vérifier à la main"]
+        return 0, ["Site non joignable depuis le robot (" + err + ") : vérifier à la main"]
     dt = time.time() - t0
+    if r.status_code in (401, 403, 429):
+        return 0, [f"Site protégé contre les robots (HTTP {r.status_code}) : vérifier à la main"]
     if r.status_code >= 400:
-        return 100, [f"Site en erreur (HTTP {r.status_code})"]
+        return 0, [f"Réponse HTTP {r.status_code} : vérifier à la main (peut être en panne)"]
     html = r.text[:400000]; low = html.lower()
     def add(n, msg):
         nonlocal score; score += n; issues.append(msg)
