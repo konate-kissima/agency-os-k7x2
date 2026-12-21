@@ -9,12 +9,12 @@ const { chromium } = require('playwright'); const path=require('path'); const fs
   await pg.addInitScript(()=>{window.__noSleep=true});
   await pg.goto('file://'+tmp+'/index.html'); await pg.waitForSelector('.chal'); await pg.evaluate(()=>{S.chal=false;render()});
   const ok=(c,m)=>{console.log(c?'ok  ':'FAIL',m); if(!c) process.exitCode=1};
-  await pg.click('[data-v=donnees]'); await pg.click('#govbtn');
+  await pg.evaluate(()=>{S.tab='donnees';render()}); await pg.click('#govbtn');
   await pg.waitForFunction(()=>/annuaire officiel/.test(document.querySelector('#toast').textContent),null,{timeout:30000});
   const t=await pg.textContent('#toast'); ok(/2 entreprises ajoutées/.test(t),'gouv : '+t);
   ok(calls===16,'16 requêtes (8 départements x 2 codes NAF) : '+calls);
   const main=await pg.textContent('main'); ok(/À enrichir : 2/.test(main),'compteur À enrichir');
-  await pg.click('[data-v=outreach]'); const dm=await pg.textContent('main'); ok(/Personne à contacter/.test(dm),'fiches sans contact hors de la file DM');
+  await pg.evaluate(()=>{S.tab='outreach';render()}); const dm=await pg.textContent('main'); ok(/Personne à contacter/.test(dm),'fiches sans contact hors de la file DM');
   await pg.click('[data-v=appels]'); ok(/Plus personne à appeler/.test(await pg.textContent('main')),'pas dans la file d\'appels (pas de téléphone)');
   ok(errs.length===0,'aucune erreur JS '+errs.join(';')); await b.close();
 })();

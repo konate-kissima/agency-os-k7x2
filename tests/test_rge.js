@@ -11,7 +11,7 @@ const { chromium } = require('playwright'); const path=require('path'); const fs
   await pg.addInitScript(()=>{window.__noSleep=true});
   await pg.goto('file://'+tmp+'/index.html'); await pg.waitForSelector('.chal'); await pg.evaluate(()=>{S.chal=false;render()});
   const ok=(c,m)=>{console.log(c?'ok  ':'FAIL',m); if(!c) process.exitCode=1};
-  await pg.click('[data-v=donnees]'); await pg.click('#rgebtn');
+  await pg.evaluate(()=>{S.tab='donnees';render()}); await pg.click('#rgebtn');
   await pg.waitForFunction(()=>/RGE ajoutées/.test(document.querySelector('#toast').textContent),null,{timeout:30000});
   const t=await pg.textContent('#toast'); ok(/2 entreprises chauffage\/plomberie RGE ajoutées/.test(t),'rge : '+t);
   ok(calls===8,'8 requêtes (1 par département) : '+calls);

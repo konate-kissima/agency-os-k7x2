@@ -1,0 +1,26 @@
+const { chromium } = require('playwright');const path=require('path'),fs=require('fs');
+(async()=>{const b=await chromium.launch();const pg=await(await b.newContext({viewport:{width:1200,height:800}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+const tmp=fs.mkdtempSync('/tmp/aos-');fs.copyFileSync(path.resolve(__dirname,'../index.html'),tmp+'/index.html');fs.writeFileSync(tmp+'/config.js','window.AOS_CONFIG={url:"",key:""};');
+await pg.goto('file://'+tmp+'/index.html');await pg.waitForSelector('.chal');
+const ok=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok  ',m)};
+await pg.evaluate(()=>document.querySelector('[data-act=tab][data-v=stats]').click());ok(await pg.$('.chal')===null,'le pop-up record disparaît au changement d\'onglet');
+ok(await pg.$$eval('nav.tabs > button',e=>e.length)===6,'menu : 6 onglets + Plus');
+await pg.click('[data-act=more]');ok(await pg.$$eval('.morepop button',e=>e.length)===6,'Plus contient 6 onglets');
+await pg.click('.morepop [data-v=donnees]');ok(await pg.$('.morepop')===null,'menu fermé après choix');
+// drawer fermé par défaut
+ok(await pg.$eval('#siteDr',e=>!e.classList.contains('on')),'volet offre site fermé par défaut');
+await pg.click('#siteb');ok(await pg.$eval('#siteDr',e=>e.classList.contains('on')),'volet ouvert');
+await pg.fill('#sv-nn','Test Plomberie');await pg.fill('#sv-np','0612345678');await pg.click('[data-act=site-new]');
+await pg.waitForSelector('#sv-m');await pg.fill('#sv-m','590');await pg.fill('#sv-a','295');await pg.click('[data-act=site-save]');
+let p=await pg.evaluate(()=>S.prospects.find(x=>x.name==='Test Plomberie'));
+ok(p&&p.offre==='site'&&p.vente.montant===590&&p.vente.acompte===295,'fiche de vente enregistrée');
+await pg.click('[data-act=site-step][data-d="1"]');ok((await pg.evaluate(()=>S.prospects.find(x=>x.name==='Test Plomberie').siteStage))==='envoyee','étape suivante');
+await pg.click('[data-act=site-cash][data-k=acompte]');
+const c=await pg.evaluate(()=>S.clients.find(x=>x.name==='Test Plomberie'));
+ok(c&&c.offre==='site'&&c.payments.length===1&&c.payments[0].amt===295,'acompte ajouté au client');
+ok((await pg.evaluate(()=>S.prospects.find(x=>x.name==='Test Plomberie').siteStage))==='acompte','étape passe à « acompte reçu »');
+await pg.evaluate(()=>{S.site.open=false;S.tab='vente';S.kb.offre='site';render()});
+ok(await pg.locator('.kbcol').count()===7&&await pg.locator('.kbc').count()===1,'vue colonnes offre site');
+await pg.evaluate(()=>{S.kb.offre='smma';render()});ok(await pg.locator('.kbcol').count()===5,'vue colonnes agence');
+await pg.evaluate(()=>{S.tab='stats';render()});ok(/Par offre et par tranche horaire/.test(await pg.textContent('main')),'stats par offre');
+ok(errs.length===0,'aucune erreur JS '+errs);await b.close()})();

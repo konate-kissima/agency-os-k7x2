@@ -14,7 +14,7 @@ const path = require('path'), fs = require('fs');
   await pg.evaluate(() => { S.tab = 'auj'; S.clients = []; S.prospects = []; S.calls = []; render() });
   let txt = await pg.locator('main').innerText();
   ok(/Objectif 8 000 à 10 000/.test(txt) || /Objectif 8\s?000 à 10\s?000/.test(txt), 'carte objectif affichée');
-  ok(/Prochain jalon/.test(txt), 'prochain jalon affiché');
+  ok(/Prochain jalon|À rattraper/.test(txt), 'prochain jalon affiché');
   ok(/hypothèses/.test(txt), 'taux de départ signalés comme hypothèses');
   const g0 = await pg.evaluate(() => goalCalc());
   ok(g0.signed === 0 && g0.cash === 0, 'zéro client : 0 signature, 0 € encaissé');

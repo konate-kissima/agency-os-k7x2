@@ -26,7 +26,7 @@ const fs = require('fs');
     'Sans Tel;;;;;;;;P3;;0;\n' +
     'Dupont Doublon;0139700000;;;;;;78;P4;;0;\n';
   fs.writeFileSync('/tmp/t.csv', csv);
-  await pg.click('[data-v=donnees]');
+  await pg.evaluate(()=>{S.tab='donnees';render()});
   await pg.setInputFiles('#csvf', '/tmp/t.csv');
   await pg.waitForSelector('#toast:visible');
   const t = await pg.textContent('#toast');
@@ -74,7 +74,7 @@ const fs = require('fs');
     ok(v[0]===''&&/depuis 2009/.test(v[1])&&/4,8\/5/.test(v[2])&&v[3]===''&&v[4]==='', 'atout valorisant seulement s\'il est réel (sinon rien)'); console.log(v); }
 
   // outreach : file DM
-  await pg.click('[data-v=outreach]');
+  await pg.evaluate(()=>{S.tab='outreach';render()});
   ok(await pg.locator('h2:has-text("Martin Chauffage")').count() === 1, 'Martin dans la file DM (Dupont a un RDV)');
   await pg.selectOption('#och', 'dm_insta');
   await pg.selectOption('#ovar', 'D2');
@@ -85,7 +85,7 @@ const fs = require('fs');
   ok(await pg.locator('text=Personne à contacter').count() === 1, 'relance programmée après envoi');
 
   // contenu
-  await pg.click('[data-v=contenu]');
+  await pg.evaluate(()=>{S.tab='contenu';render()});
   await pg.fill('#ct-h', 'Pourquoi les artisans perdent des chantiers');
   await pg.fill('#ct-v', '1200'); await pg.fill('#ct-m', '3');
   await pg.click('[data-act=ct-add]');
@@ -123,12 +123,12 @@ const fs = require('fs');
   ok(st.includes('P · Court') && st.includes('B · Découverte'), 'stats par angle');
 
   // scripts + export
-  await pg.click('[data-v=scripts]');
+  await pg.evaluate(()=>{S.tab='scripts';render()});
   await pg.click('[data-act=addangle]');
   ok(await pg.locator('#sn-D').count() === 1, 'nouvel angle D');
   await pg.fill('#sn-D', 'D · Test'); await pg.fill('#st-D', 'Bonjour {nom}');
   await pg.click('[data-act=set-save]');
-  await pg.click('[data-v=donnees]');
+  await pg.evaluate(()=>{S.tab='donnees';render()});
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act=exp-calls]')]);
   const content = fs.readFileSync(await dl.path(), 'utf8');
   ok(content.includes('Dupont Plomberie') && content.includes('DM Instagram'), 'export CSV des appels');

@@ -5,7 +5,7 @@ await pg.goto('file://'+tmp+'/index.html');await pg.waitForSelector('.chal');
 const ok=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok  ',m)};
 await pg.evaluate(()=>{S.chal=false;S.prospects.length=0;S.tab='terrain';render()});
 ok(await pg.$('#terrainFrame')!==null&&await pg.evaluate(()=>getComputedStyle(document.getElementById('terrainFrame')).display==='block'),'onglet Terrain : cadre affiché');
-ok(await pg.$('button[data-v="terrain"]')!==null,'onglet visible dans la barre');
+await pg.click('[data-act=more]');ok(await pg.$('button[data-v="terrain"]')!==null,'onglet visible dans la barre');
 // simule un résultat envoyé par la tournée (même origine : file:// -> on appelle directement le gestionnaire)
 const r=await pg.evaluate(async()=>{
  await terrainSave({id:'node/1',n:'Opti Claire',cat:'opticien',catL:'Opticien',addr:'3 rue X, 75019 Paris',cp:'75019',tel:'01 42 00 00 01',lat:48.88,lng:2.37,r:'rdv',note:'repasser 16h',dir:''});

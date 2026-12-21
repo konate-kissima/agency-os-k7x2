@@ -11,17 +11,17 @@ const { chromium } = require('playwright'); const path=require('path'); const fs
   await pg.goto('file://'+tmp+'/index.html'); await pg.waitForSelector('.chal'); await pg.evaluate(()=>{S.chal=false;render()});
   const ok=(c,m)=>{console.log(c?'ok  ':'FAIL',m); if(!c) process.exitCode=1};
   const wait=async re=>pg.waitForFunction(r=>new RegExp(r).test(document.querySelector('#toast').textContent),re.source,{timeout:30000});
-  await pg.click('[data-v=donnees]');
+  await pg.evaluate(()=>{S.tab='donnees';render()});
   await pg.selectOption('#osmscope','cor'); await pg.click('#govbtn'); await wait(/annuaire officiel/);
   const n1=await pg.evaluate(()=>S.prospects.length); ok(n1===1,'gouv : 1 fiche ('+n1+')');
-  await pg.click('[data-v=donnees]'); await pg.selectOption('#osmscope','cor'); await pg.click('#rgebtn'); await wait(/RGE ajoutées/);
+  await pg.evaluate(()=>{S.tab='donnees';render()}); await pg.selectOption('#osmscope','cor'); await pg.click('#rgebtn'); await wait(/RGE ajoutées/);
   const P=await pg.evaluate(()=>S.prospects.map(p=>({n:p.name,t:p.phone,e:p.enrich})));
   ok(P.length===1&&P[0].t==='01 39 11 22 33'&&P[0].e==='done','fiche gouv enrichie par RGE, pas de doublon SIREN/téléphone : '+JSON.stringify(P));
-  await pg.click('[data-v=donnees]'); await pg.selectOption('#osmscope','cor'); await pg.click('#rgebtn'); await wait(/RGE ajoutées/);
+  await pg.evaluate(()=>{S.tab='donnees';render()}); await pg.selectOption('#osmscope','cor'); await pg.click('#rgebtn'); await wait(/RGE ajoutées/);
   ok(await pg.evaluate(()=>S.prospects.length)===1,'relance : toujours 1 fiche');
   // doublon existant -> nettoyage
   await pg.evaluate(async()=>{const a=[['x1',{name:'Dupont Chauffage',city:'Poissy',phone:'',stage:'a_contacter',created:'2099-01-01'}],['x2',{name:'Autre',city:'Paris',phone:'01 39 11 22 33',stage:'a_contacter',created:'2099-01-02'}]];await DB.setMany('prospects',a);a.forEach(([id,d])=>S.prospects.push({id,...d}))});
-  await pg.click('[data-v=donnees]'); await pg.click('[data-act=dedupe]'); await pg.waitForTimeout(300);
+  await pg.evaluate(()=>{S.tab='donnees';render()}); await pg.click('[data-act=dedupe]'); await pg.waitForTimeout(300);
   const st=await pg.evaluate(()=>S.prospects.filter(p=>p.stage==='perdu'&&p.lostReason==='Doublon').map(p=>p.id));
   ok(st.length===2&&st.includes('x1')&&st.includes('x2'),'nettoyage : '+st);
   ok(errs.length===0,'aucune erreur JS '+errs.join(';')); await b.close();
