@@ -6,5 +6,8 @@ const ok=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.lo
 const o=await pg.evaluate(()=>{const p={id:'s',name:'Site S',dirigeant:'Jean Martin',phone:'0612345678',email:'a@b.fr',stage:'rdv',offre:'site',rdvType:'visio',rdvAt:toISO(new Date(Date.now()+864e5))+'T18:00',rdvMsgAI:'texte agence'};p.rdvMsgFor=p.rdvAt;
 const L=['conf','r24','r3','r1'].flatMap(k=>[rdvMsg(p,k),rdvMail(p,k).su+' '+rdvMail(p,k).body]);S.prospects=[p];return{L,ai:rdvAiText(p),ag:rdvMsg({...p,offre:'',rdvMsgAI:''},'conf')}});
 ok(o.L.every(t=>/vos propres clients/.test(t)&&/meet\.google/.test(t)),'propres clients + lien dans tous les messages');
-ok(o.L.every(t=>!/vidéo|stratégique|publicit|\/rdv\//i.test(t)),'aucune trace de l\'offre agence');ok(o.ai==='','texte IA agence ignoré');ok(/stratégique/.test(o.ag),'offre agence inchangée');ok(!errs.length,'aucune erreur '+errs);
+ok(o.L.every(t=>/\/rdv\/\?/.test(t)),'lien vidéo + questions dans tous les messages');ok(o.L.every(t=>!/stratégique|publicit/i.test(t)),'pas de texte de l\'offre agence');ok(o.ai==='','texte IA agence ignoré');ok(/stratégique/.test(o.ag),'offre agence inchangée');ok(!errs.length,'aucune erreur '+errs);
+const g=await pg.evaluate(()=>{const p=S.prospects[0],H=36e5,mk=(min,avant)=>{const now=Date.now(),rdv=new Date(now+avant*6e4),pad=n=>String(n).padStart(2,'0');p.rdvAt=toISO(rdv)+'T'+pad(rdv.getHours())+':'+pad(rdv.getMinutes());return smsLate({pid:'s',id:'s|'+p.rdvAt+'|r1',kind:'r1',send_at:new Date(now-min*6e4).toISOString()})};
+const a=[mk(5,55),mk(50,30),mk(5,5)];p.rem1=true;a.push(mk(5,55));p.rem1=false;p.stage='contacte';a.push(mk(5,55));p.stage='rdv';S.vues=[{pid:'s',confirme:true}];a.push(/\/rdv\//.test(rdvMsg(p,'r1')));return a});
+ok(g.join()==='true,false,false,false,false,false','rappel en retard gardé 45 min, puis abandonné ; plus de lien si confirmé : '+g.join());
 console.log(o.L[0]);console.log(o.L[6]);await b.close()})();
