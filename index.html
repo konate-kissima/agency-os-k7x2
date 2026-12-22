@@ -615,7 +615,10 @@ const slotOf=h=>h<11?'m':h<17?'d':'s';
 function rappelsToday(){const t=today(),first={};S.calls.forEach(c=>{if(isCall(c)&&(first[c.prospectId]===undefined||c.t<first[c.prospectId]))first[c.prospectId]=c.t});return S.calls.filter(c=>isCall(c)&&dayOf(c.t)===t&&c.t>first[c.prospectId]).length}
 const mailWaiting=p=>!!p.mailSent&&!!p.mailDue&&p.mailDue>today()&&!p.mailReply;
 const mailBack=p=>!!p.mailReply&&!p.mailBounce;
+// Offre appelée : choix manuel, sinon site avant 13 h et agence ensuite (agence si aucune fiche site n'est à appeler)
+function callOffre(){const o=S.call.offre;if(o==='site'||o==='smma')return o;return new Date().getHours()<13&&S.prospects.some(p=>offreOf(p)==='site'&&p.stage==='a_contacter'&&!p.optout&&hasPhone(p.phone))?'site':'smma'}
 function callQueue(){
+  const off=callOffre();
   const t=today(),sk=S.call.skip,mob=S.call.mob,cap=rappelsToday()>=RAPPEL_CAP,nw=new Date(),slot=slotOf(nw.getHours()),hm5=(d=>pad(d.getHours())+':'+pad(d.getMinutes()))(new Date(nw.getTime()+5*60000));
   // un rappel à heure fixe n'entre dans la file que 5 minutes avant son heure ; il passe alors devant tout
   const timed=p=>p.stage==='contacte'&&p.nextDate===t&&!!p.nextTime,notYet=p=>timed(p)&&p.nextTime>hm5,dueNow=p=>timed(p)&&p.nextTime<=hm5;
@@ -623,7 +626,7 @@ function callQueue(){
   const rank=p=>mailBack(p)?-2:dueNow(p)?-1:p.stage==='contacte'?(cap?1:(!p.slots||!p.slots.length||p.slots.includes(slot)?0:1)):(cap?0:2);
   const dead=new Set(S.prospects.filter(q=>q.stage==='perdu'||q.stage==='stop'||q.optout).map(q=>phoneKey(q.phone)).filter(Boolean));
   const ageB=p=>{if(p.stage!=='a_contacter')return 0;const a=ageYears(p);return a===null?1:a<5?0:a<10?1:2};
-  return S.prospects.filter(p=>!p.optout&&hasPhone(p.phone)&&!sk.includes(p.id)&&!mailWaiting(p)&&!(p.stage==='a_contacter'&&dead.has(phoneKey(p.phone)))&&!resting(p)&&(p.stage==='a_contacter'||(p.stage==='contacte'&&(!p.nextDate||p.nextDate<=t))||(mailBack(p)&&p.stage!=='stop'))&&!notYet(p)
+  return S.prospects.filter(p=>offreOf(p)===off&&!p.optout&&hasPhone(p.phone)&&!sk.includes(p.id)&&!mailWaiting(p)&&!(p.stage==='a_contacter'&&dead.has(phoneKey(p.phone)))&&!resting(p)&&(p.stage==='a_contacter'||(p.stage==='contacte'&&(!p.nextDate||p.nextDate<=t))||(mailBack(p)&&p.stage!=='stop'))&&!notYet(p)
     &&!(p.stage==='contacte'&&p.rdvAt&&!p.rdvShow&&(rtype(p))!=='tel')
     &&(mob==='all'||(mob==='fixe'&&!isMobile(p.phone))||(mob==='mobile'&&isMobile(p.phone)))&&(!S.call.met||sectorOf(p)===S.call.met))
    .sort((a,b)=>rank(a)-rank(b)||ageB(a)-ageB(b)||nafP(a)-nafP(b)||(+isMobile(b.phone)-+isMobile(a.phone))||(a.stage==='contacte'&&b.stage==='contacte'?String(a.nextDate||'').localeCompare(String(b.nextDate||'')):0)||(+b.score||0)-(+a.score||0)||(+b.reviews||0)-(+a.reviews||0)||String(a.name).localeCompare(String(b.name)));
@@ -1223,7 +1226,8 @@ function appelsHTML(){
   const filt=`<select data-act="mobsel" aria-label="Type de ligne" class="sm">${MOBO.map(([v,l])=>`<option value="${v}"${S.call.mob===v?' selected':''}>${l}</option>`).join('')}</select>`;
   const _m=S.call.met;S.call.met='';let _Q=[];try{_Q=callQueue()}catch(e){}S.call.met=_m;const _cnt={};_Q.forEach(p=>{const s=sectorOf(p);_cnt[s]=(_cnt[s]||0)+1});if(S.call.met&&_cnt[S.call.met]===undefined)_cnt[S.call.met]=0;
   const metFilt=`<select data-act="metsel" aria-label="Métier" class="sm"><option value="">Tous les métiers (${_Q.length})</option>${Object.entries(_cnt).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<option value="${esc(s)}"${S.call.met===s?' selected':''}>${esc(s)} (${n})</option>`).join('')}</select>`;
-  const bar=defiDrawer()+callSearchHTML(kp+filt+metFilt);
+  const offFilt=`<select data-act="offsel" aria-label="Offre appelée" class="sm" title="Sans choix de ta part : offre site avant 13 h, agence ensuite"><option value="smma"${callOffre()==='smma'?' selected':''}>Offre agence (SMMA)</option><option value="site"${callOffre()==='site'?' selected':''}>Offre site</option></select>`;
+  const bar=defiDrawer()+callSearchHTML(kp+offFilt+filt+metFilt);
   const above=presDrawer()+simDrawer()+smsDrawer()+rdvCard()+wrapAlerts(dueBanner(1)+staleRdvBanner()+mailCard()+mailWaitCard()+absCard()+nrCard())+(S.lastRes?`<div class="lastres">Dernier appel : ${S.lastRes}</div>`:'');
   if(!cur)return above+bar+trayPanels()+rapPanelHTML()+`<div class="card"><b>Plus personne à appeler pour l'instant.</b><div class="muted sm">Importe une liste (onglet Données) ou attends les rappels programmés.</div></div>`;
   const hist=callsOf(cur.id).slice(-4).reverse();
@@ -1282,7 +1286,7 @@ function appelsHTML(){
    <div class="actbar"><button class="btn" data-act="prep" data-id="${esc(cur.id)}">🔎 Préparer le RDV</button><button class="btn" data-act="rdvopen" data-id="${esc(cur.id)}">🖥 Fiche de RDV</button><button class="btn" data-act="open" data-id="${esc(cur.id)}">Ouvrir la fiche</button><button class="btn" data-act="callskip" title="Passer cette fiche sans rien enregistrer">Passer</button></div></div>`;
   let hideS=false;try{hideS=localStorage.getItem('aos-hidescript')==='1'}catch(e){}
   const right=`<div class="card scriptcard"><div class="row" style="flex-wrap:nowrap"><select id="cang" aria-label="Angle de script (sert aux statistiques)">${Object.entries(sc.scripts).map(([k,v])=>`<option value="${esc(k)}"${k===ang?' selected':''}>${esc(v.name)}</option>`).join('')}</select><button type="button" class="btn sm" data-act="scripttoggle" title="Cache ou affiche le script">${hideS?'Afficher le script':'Masquer le script'}</button></div>
-   ${hideS?'':`<div class="script">${esc(fillScript((sc.scripts[ang]||{}).text,cur))}</div>`}
+   ${hideS?'':`<div class="script">${esc(offreOf(cur)==='site'?(siteScripts().appel||{}).text:fillScript((sc.scripts[ang]||{}).text,cur))}</div>`}
    <div class="csec" style="margin-top:10px">✍️ Mes notes <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">(enregistrées avec l'heure)</span></div>
    <textarea id="cn" rows="5" class="cnote" style="width:100%" placeholder="Ce que tu as appris : interlocuteur, objection, chantiers…">${esc(S.call.note)}</textarea>
    ${S.call.auto?`<div class="csec" style="margin-top:10px">🤖 Résumé automatique <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">(modifiable)</span></div><textarea id="ca2" rows="6" style="width:100%;background:var(--bg2,#f3f1ea)">${esc(S.call.auto)}</textarea>`:''}
@@ -3527,6 +3531,7 @@ document.addEventListener('change',e=>{
   if(t.id==='recf'){const f=t.files[0];if(f)recImport(f);return}
   if(t.id==='co'){S.call.obj=t.value;return}
   if(t.id==='cang'){S.call.angle=t.value;const keep={note:$('#cn')?$('#cn').value:'',obj:$('#co')?$('#co').value:'—',audio:$('#ca')?$('#ca').value:'',informed:$('#ci')?$('#ci').checked:false};Object.assign(S.call,keep);render()}
+  else if(t.dataset&&t.dataset.act==='offsel'){S.call.offre=t.value;S.call.met='';S.call.pid='';S.call.open='';render()}
   else if(t.dataset&&t.dataset.act==='metsel'){S.call.met=t.value;S.call.pid='';render()}
   else if(t.dataset&&t.dataset.act==='mobsel'){S.call.mob=t.value;S.call.pid='';render()}
   else if(t.id==='och'||t.id==='ovar'){S.out.note=$('#on')?$('#on').value:S.out.note;S.out.handle='';if(t.id==='och')S.out.ch=t.value;else S.out.variant=t.value;render()}
