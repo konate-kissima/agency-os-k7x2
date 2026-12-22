@@ -9,6 +9,6 @@ ok(await at(9)==='site','9 h : offre site');ok(await at(17)==='smma','17 h : age
 for(const [o,n] of [['site','s'],['smma','a']]){await pg.evaluate(()=>{const c=document.querySelector('.chal');if(c)c.remove()});
 await pg.evaluate(o=>{const e=document.querySelector('[data-act=offsel]');e.value=o;e.dispatchEvent(new Event('change',{bubbles:true}))},o);
 ok((await pg.evaluate(()=>callQueue().map(p=>p.id).join()))===n,'file '+o+' : une seule fiche, la bonne');ok((await pg.textContent('.cname'))===(o==='site'?'Site S':'Agence A'),'fiche affichée '+o);
-ok(/sans réponse/.test(await pg.textContent('.script'))===(o==='site'),'script '+o)}
+ok(/sous-traitance, ou vous avez/.test(await pg.textContent('.script'))===(o==='site'),'script '+o)}
 await pg.evaluate(()=>{S.prospects=S.prospects.filter(p=>p.id==='a')});ok(await at(9)==='smma','matin sans fiche site : agence');
 ok(errs.length===0,'aucune erreur '+errs.join());await b.close()})();

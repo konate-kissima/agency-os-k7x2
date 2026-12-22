@@ -5,6 +5,6 @@ await pg.goto('file://'+tmp+'/index.html');await pg.waitForSelector('.chal');
 const ok=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok  ',m)};
 const o=await pg.evaluate(()=>{const p={id:'s',name:'Site S',dirigeant:'Jean Martin',phone:'0612345678',email:'a@b.fr',stage:'rdv',offre:'site',rdvType:'visio',rdvAt:toISO(new Date(Date.now()+864e5))+'T18:00',rdvMsgAI:'texte agence'};p.rdvMsgFor=p.rdvAt;
 const L=['conf','r24','r3','r1'].flatMap(k=>[rdvMsg(p,k),rdvMail(p,k).su+' '+rdvMail(p,k).body]);S.prospects=[p];return{L,ai:rdvAiText(p),ag:rdvMsg({...p,offre:'',rdvMsgAI:''},'conf')}});
-ok(o.L.every(t=>/devis des 3 derniers mois/.test(t)&&/meet\.google/.test(t)),'devis + lien dans tous les messages');
+ok(o.L.every(t=>/vos propres clients/.test(t)&&/meet\.google/.test(t)),'propres clients + lien dans tous les messages');
 ok(o.L.every(t=>!/vidéo|stratégique|publicit|\/rdv\//i.test(t)),'aucune trace de l\'offre agence');ok(o.ai==='','texte IA agence ignoré');ok(/stratégique/.test(o.ag),'offre agence inchangée');ok(!errs.length,'aucune erreur '+errs);
 console.log(o.L[0]);console.log(o.L[6]);await b.close()})();
