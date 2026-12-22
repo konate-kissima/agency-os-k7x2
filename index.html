@@ -691,6 +691,7 @@ function rdvMail(p,kind){
   const hello=fn?`Bonjour ${fn},`:'Bonjour,',sign='Kissima Konaté\nInstinct Agency',noun=ty==='physique'?'rendez-vous':'visio';
   const where=ty==='physique'?`Rendez-vous ${lieu?'à '+lieu:'sur place'}.`:`Le lien de la visio : ${lien}`;
   const pts=ptsText(p).trim();
+  if(offreOf(p)==='site')return{su:`${kind==='conf'?'Confirmation':'Rappel'} : votre ${noun} du ${jourL} à ${h}`,body:`${hello}\n\n${siteRdvTxt(p,kind)}\n\nÀ très vite,\n${sign}`};
   if(kind==='conf'){
     const su=`${noun==='visio'?'Votre meeting stratégique':'Notre '+noun} du ${jourL} à ${h}`,ai=rdvAiText(p);
     if(ai)return{su,body:withVideo(p,ai)};
@@ -698,7 +699,15 @@ function rdvMail(p,kind){
     return{su,body:withVideo(p,`${hello}\n\nJ'ai apprécié notre échange. Je vous confirme notre ${noun==='visio'?'meeting stratégique (45 minutes)':noun} ${jourL} à ${h}.\n${pts?pts+'\n':''}D'ici là, j'étudie ce qui fonctionne déjà sur le marché pour l'adapter à votre activité : l'objectif est de vous ramener des demandes plus qualifiées et plus prévisibles.\n${where}`).concat(`\n\nRépondez « OK » pour confirmer votre place : ce créneau est bloqué pour vous.\n\nÀ très vite,\n${sign}`)}}
   const c=remCore(p,kind==='r2'?'r1':kind),su2=kind==='r24'?`À demain${fn?' '+fn:''} !`:kind==='r3'?`Tout à l'heure à ${h}`:`Rendez-vous à ${h}`;
   return{su:su2,body:`${hello}\n\n${c.head}\n\n${c.perso}\n\n${c.tail}\n\nÀ très vite,\n${sign}`}}
+// Offre site : messages de RDV à part (devis sans réponse), sans la vidéo de l'offre agence
+function siteRdvTxt(p,kind){
+  const ty=rtype(p),h=(d=>pad(d.getHours())+'h'+pad(d.getMinutes()))(new Date(p.rdvAt)),lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]');
+  const ou=ty==='tel'?'Je vous appelle à ce numéro.':ty==='physique'?`On se retrouve${p.rdvPlace?' à '+p.rdvPlace:' sur place'}.`:`Le lien de la visio : ${lien}`,nom=ty==='tel'?'notre appel':ty==='physique'?'notre rendez-vous':'notre visio de 15 minutes';
+  const dv='Gardez vos devis des 3 derniers mois sous la main, on les regarde ensemble.';
+  if(kind==='conf')return p.rdvMoved?`J'ai déplacé ${nom} au ${rdvWhen(p)}. ${ou} ${dv} Répondez « OK » pour confirmer.`:`C'est calé pour ${nom}, ${rdvWhen(p)}. ${ou} ${dv} Répondez « OK » pour confirmer.`;
+  return `Petit rappel : ${nom}, ${kind==='r24'?'demain':'aujourd\'hui'} à ${h}. ${ou} ${dv} ${kind==='r24'?'À demain !':'À tout à l\'heure !'}`}
 function rdvMsg(p,kind){
+  if(offreOf(p)==='site')return `Bonjour${greetName(p)}, ${SIGN}. ${siteRdvTxt(p,kind)}`;
   const ty=rtype(p),n=greetName(p),w=rdvWhen(p),d=new Date(p.rdvAt),h=pad(d.getHours())+'h'+pad(d.getMinutes());
   const lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]'),lieu=p.rdvPlace?' à '+p.rdvPlace:'';
   const hi=`Bonjour${n}, ${SIGN}.`;
@@ -772,7 +781,7 @@ function adaptRel(p,t){const w=dayOf(p.rdvMsgAt||p.lastCall||''),T=today(),rd=St
     o=o.replace(/\bde (?:ce matin|ce midi|cet après-midi|tout à l['’]heure)/gi,ago==='hier'?"d'hier":"de l'autre jour").replace(/\b(?:ce matin|ce midi|cet après-midi|tout à l['’]heure)\b/gi,ago==='hier'?'hier':"l'autre jour");
     if(rd===w)o=o.replace(/\bce soir\b/gi,relLabel(rd))}
   return o}
-function rdvAiText(p){const t=p.rdvMsgAI&&p.rdvMsgFor===p.rdvAt&&!/^(Message indisponible|La clé Groq|Transcription absente)/.test(p.rdvMsgAI)?p.rdvMsgAI:'';return t?adaptRel(p,t):''}
+function rdvAiText(p){if(offreOf(p)==='site')return '';const t=p.rdvMsgAI&&p.rdvMsgFor===p.rdvAt&&!/^(Message indisponible|La clé Groq|Transcription absente)/.test(p.rdvMsgAI)?p.rdvMsgAI:'';return t?adaptRel(p,t):''}
 function rdvBrief(p){
   const n=String(p.dirigeant||'').trim().split(/\s+/)[0],ty=rtype(p),w=rdvWhen(p);
   const lien=(p.rdvLink&&!/fathom\.video/.test(p.rdvLink))?p.rdvLink:(settings().meetLink||'[lien Meet]');
