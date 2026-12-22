@@ -3055,7 +3055,7 @@ function offreStatsHTML(){
   const hr=c=>{const h=c.hour!=null?+c.hour:new Date(c.t).getHours();return h};
   const row=(l,a)=>`<tr><td>${l}</td><td class="r">${a.n}</td><td class="r">${a.conv}</td><td class="r">${a.rdv}</td><td class="r">${a.n?Math.round(100*a.conv/a.n)+' %':'—'}</td></tr>`;
   const head='<thead><tr><th></th><th class="r">Appels</th><th class="r">Conversations</th><th class="r">RDV</th><th class="r">Décroché</th></tr></thead>';
-  return `<section class="card"><h3>Par offre et par tranche horaire</h3><table class="t">${head}<tbody>${row('Agence (SMMA)',agg(c=>offOf(c)==='smma'))}${row('Offre site',agg(c=>offOf(c)==='site'))}${row('Matin (avant 13 h) · offre site',agg(c=>hr(c)<13))}${row('Après-midi (13 h à 16 h)',agg(c=>hr(c)>=13&&hr(c)<16))}${row('Soir (16 h et après) · agence',agg(c=>hr(c)>=16))}</tbody></table><p class="muted sm">Même période que les stats ci-dessus. Les créneaux : matin pour l'offre site, soir pour l'agence.</p></section>`}
+  return `<section class="card"><h3>Par offre et par tranche horaire</h3><table class="t">${head}<tbody>${row('Agence (SMMA)',agg(c=>offOf(c)==='smma'))}${row('Offre site',agg(c=>offOf(c)==='site'))}${row('Matin (avant 13 h), toutes offres',agg(c=>hr(c)<13))}${row('Après-midi (13 h à 16 h), toutes offres',agg(c=>hr(c)>=13&&hr(c)<16))}${row('Soir (16 h et après), toutes offres',agg(c=>hr(c)>=16))}</tbody></table><p class="muted sm">Même période que les stats ci-dessus.</p></section>`}
 
 /* ================= rendu ================= */
 const TABS=[['appels','📞 Appels'],['plan','🗓 Planning'],['auj','🔥 Aujourd\'hui'],['vente','🧭 Pipeline'],['clients','🤝 Clients'],['stats','📊 Stats']];
